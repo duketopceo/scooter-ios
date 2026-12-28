@@ -24,3 +24,26 @@ targets:
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
+  ScooterTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/ScooterTests
+    dependencies:
+      - target: Scooter
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.duketopceo.scooter.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Scooter:
+    build:
+      targets:
+        Scooter: all
+        ScooterTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - ScooterTests

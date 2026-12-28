@@ -16,7 +16,7 @@ struct ContentView: View {
     @State private var brightness = 3
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 statusSection
                 scanFilterSection
@@ -35,7 +35,6 @@ struct ContentView: View {
                     rideSection
                     dashboardSection
                     controlsSection
-                    noteSection
                 } else {
                     identifyHelpSection
                 }
@@ -131,31 +130,24 @@ struct ContentView: View {
                     controller.connect(item.peripheral)
                 } label: {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: ScooterSpacing.xxs) {
                             Text(item.displayName)
-                            Text("\(item.rssi) dBm")
+                                .lineLimit(1)
+                            Label("\(item.rssi) dBm", systemImage: "antenna.radiowaves.left.and.right")
                                 .font(.caption)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(.secondary)
                         }
-                        Spacer()
+                        Spacer(minLength: ScooterSpacing.sm)
+                        if controller.isConnected && controller.connectedID == item.id {
+                            Label("Connected", systemImage: "checkmark.circle.fill")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(ScooterPalette.good)
+                        }
                         if item.likelyW3Max {
-                            Text("W3?")
-                                .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.green.opacity(0.2))
-                                .cornerRadius(4)
+                            badge("W3?", tint: ScooterPalette.good, accessibilityLabel: "Likely W3 Max")
                         }
                         if item.advertisesVoltix {
-                            Text("FF60")
-                                .font(.caption2)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.blue.opacity(0.15))
-                                .cornerRadius(4)
-                        }
-                        if controller.isConnected && controller.connectedID == item.id {
-                            Text("Connected").foregroundColor(.green)
+                            badge("FF60", tint: ScooterPalette.info, accessibilityLabel: "Uses Voltix FF60 protocol")
                         }
                     }
                 }
@@ -164,22 +156,26 @@ struct ContentView: View {
     }
 
     private var dashboardSection: some View {
-        Section("Dashboard") {
-            let t = controller.telemetry
-            LabeledContent("Speed") { Text("\(t.speedKmh, specifier: "%.1f") km/h (\(t.speedKmh / 1.609, specifier: "%.1f") mph)") }
-            LabeledContent("Battery") { Text("\(t.batteryPct)%") }
-            if let l = t.speedLimitKmh { LabeledContent("Speed limit (from scooter)") { Text("\(l) km/h") } }
-            LabeledContent("Lights (from scooter)") { Text(t.lightOn ? "on" : "off") + Text(String(format: "  0x%02X", t.lightFlags)).foregroundColor(.secondary) }
-            LabeledContent("Fault code") { Text(t.faultCode == 0 ? "none" : String(format: "0x%02X", t.faultCode)) }
-            if let v = t.voltage { LabeledContent("Voltage (exp.)") { Text("\(v, specifier: "%.2f") V") } }
-            if let a = t.currentA { LabeledContent("Current (exp.)") { Text("\(a, specifier: "%.2f") A") } }
-            if let c = t.tempC { LabeledContent("Temp (exp.)") { Text("\(c, specifier: "%.1f") °C") } }
-            if let trip = t.tripRaw { LabeledContent("Trip raw (exp.)") { Text(Voltix.hex(trip)).font(.caption.monospaced()) } }
-            if let sn = t.serial, !sn.isEmpty { LabeledContent("Serial") { Text(sn) } }
-            if let fw = t.firmware { LabeledContent("Firmware (exp.)") { Text(fw).font(.caption.monospaced()) } }
-            if t.lastUpdate == nil { Text("No telemetry yet. The app tries a second poll shape after 4 s.").font(.footnote).foregroundColor(.secondary) }
-            Button("Refresh scooter info") { controller.queryAll() }
+        Section {
+            DashboardView(telemetry: controller.telemetry, isRecording: tripRecorder.isRecording)
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+            Button {
+                controller.queryAll()
+            } label: {
+                Label("Refresh scooter info", systemImage: "arrow.clockwise")
+            }
         }
+    }
+
+    private func badge(_ text: String, tint: Color, accessibilityLabel: String) -> some View {
+        Text(text)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, ScooterSpacing.xs + ScooterSpacing.xxs)
+            .padding(.vertical, ScooterSpacing.xxs)
+            .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: ScooterRadius.sm, style: .continuous))
+            .foregroundStyle(tint)
+            .accessibilityLabel(Text(accessibilityLabel))
     }
 
     private var controlsSection: some View {
@@ -213,14 +209,6 @@ struct ContentView: View {
                 Text("Not in the Voltix protocol: horn. Tap the title 5× for the Debug panel to test light and speed shapes.")
                     .font(.footnote).foregroundColor(.secondary)
             }
-        }
-    }
-
-    private var noteSection: some View {
-        Section {
-            Text("Battery and speed decoding is provisional. Verify against the scooter's own display before trusting it.")
-                .font(.footnote)
-                .foregroundColor(.secondary)
         }
     }
 

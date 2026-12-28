@@ -8,22 +8,59 @@
 
 /* Begin PBXBuildFile section */
 		2E30813FDFFB1FA72EF42C86 /* ScooterBLE.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34CD961207155670B4A1F74 /* ScooterBLE.swift */; };
+		2E679ADB4ADFE2916642D8EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0A6C595359042AE742BD0F /* SettingsView.swift */; };
+		3C9C64E953C53D8E36F28411 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACC6124BAFEDD7E74DFC0E4 /* RootView.swift */; };
+		4C04F61879F84C072257E5C6 /* Info.xtool.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0CC45F1FE776EF34F841F7FC /* Info.xtool.plist */; };
 		55872DB4D22A40C1B742672A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8705F63D278B2A035CEF795C /* Assets.xcassets */; };
+		630B4B638775B571522FC9FF /* AutoConnectCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B1D5BEA81FB20A9D8EF3327 /* AutoConnectCoordinator.swift */; };
+		69D0A7C119B4980ECA29D144 /* TripModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */; };
+		8DBAD787A83D1A4A166AA796 /* TripMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */; };
 		92CC2E9B88062F697872D3A2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE474CA2092930DC7DCE72FE /* ContentView.swift */; };
+		A25F4B3A4FBEAA3C6B0D565B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */; };
 		A89349064CD6886805084964 /* Voltix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABD3EDCF23089CB017121FC /* Voltix.swift */; };
+		AC3BA295A9346DDDB18E2D46 /* TripModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1AE5FFF95996A31E16D46338 /* TripModels.swift */; };
+		B97B0BE152975A9BBB25092D /* TripRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C5A33D2E9A689C75A3CD04 /* TripRecorder.swift */; };
+		BB56DE896EE53DA081FB6247 /* ScooterTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */; };
+		C012E0DB3B10AA5187E80E2F /* SavedScooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691E6BD44765B78D9294616D /* SavedScooter.swift */; };
 		DD2C7F5104C6CE331187FDBA /* ScooterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54DEC0AC58BC01AC91CECD5C /* ScooterApp.swift */; };
 		DE7BD6511B5CDC381BC0A81A /* DebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42FC1CFDC5030974A6173E4C /* DebugView.swift */; };
+		F17AD8DFBF8AC337FFA6E557 /* TripStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A24B06CB25ECDE98D04AFC /* TripStore.swift */; };
+		FC6E5698813A6BDA064FBB52 /* VoltixProtocolTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		B805595056F353E28D3A78C2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C2DF9A9B2404C0218858B280 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DC316B004153738C82C1970D;
+			remoteInfo = Scooter;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		0ACC6124BAFEDD7E74DFC0E4 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		0CC45F1FE776EF34F841F7FC /* Info.xtool.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.xtool.plist; sourceTree = "<group>"; };
+		1A0A6C595359042AE742BD0F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		1AE5FFF95996A31E16D46338 /* TripModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripModels.swift; sourceTree = "<group>"; };
 		42FC1CFDC5030974A6173E4C /* DebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugView.swift; sourceTree = "<group>"; };
 		54DEC0AC58BC01AC91CECD5C /* ScooterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterApp.swift; sourceTree = "<group>"; };
 		5ABD3EDCF23089CB017121FC /* Voltix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voltix.swift; sourceTree = "<group>"; };
 		625081CA3677A43369729FB4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		63A24B06CB25ECDE98D04AFC /* TripStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripStore.swift; sourceTree = "<group>"; };
+		691E6BD44765B78D9294616D /* SavedScooter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedScooter.swift; sourceTree = "<group>"; };
+		6B1D5BEA81FB20A9D8EF3327 /* AutoConnectCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutoConnectCoordinator.swift; sourceTree = "<group>"; };
 		6C391FC62CB6F211BD27E4CD /* Scooter.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Scooter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltixProtocolTests.swift; sourceTree = "<group>"; };
+		71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterTheme.swift; sourceTree = "<group>"; };
 		8705F63D278B2A035CEF795C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripMapView.swift; sourceTree = "<group>"; };
+		9273B262B5915AC3D4CA153D /* ScooterTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ScooterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		BE474CA2092930DC7DCE72FE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		C34CD961207155670B4A1F74 /* ScooterBLE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterBLE.swift; sourceTree = "<group>"; };
+		D8C5A33D2E9A689C75A3CD04 /* TripRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecorder.swift; sourceTree = "<group>"; };
+		DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripModelsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -31,6 +68,7 @@
 			isa = PBXGroup;
 			children = (
 				6C391FC62CB6F211BD27E4CD /* Scooter.app */,
+				9273B262B5915AC3D4CA153D /* ScooterTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -39,20 +77,42 @@
 			isa = PBXGroup;
 			children = (
 				8705F63D278B2A035CEF795C /* Assets.xcassets */,
+				6B1D5BEA81FB20A9D8EF3327 /* AutoConnectCoordinator.swift */,
 				BE474CA2092930DC7DCE72FE /* ContentView.swift */,
+				AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */,
 				42FC1CFDC5030974A6173E4C /* DebugView.swift */,
 				625081CA3677A43369729FB4 /* Info.plist */,
+				0CC45F1FE776EF34F841F7FC /* Info.xtool.plist */,
+				0ACC6124BAFEDD7E74DFC0E4 /* RootView.swift */,
+				691E6BD44765B78D9294616D /* SavedScooter.swift */,
 				54DEC0AC58BC01AC91CECD5C /* ScooterApp.swift */,
 				C34CD961207155670B4A1F74 /* ScooterBLE.swift */,
+				71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */,
+				1A0A6C595359042AE742BD0F /* SettingsView.swift */,
+				89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */,
+				1AE5FFF95996A31E16D46338 /* TripModels.swift */,
+				D8C5A33D2E9A689C75A3CD04 /* TripRecorder.swift */,
+				63A24B06CB25ECDE98D04AFC /* TripStore.swift */,
 				5ABD3EDCF23089CB017121FC /* Voltix.swift */,
 			);
 			path = Scooter;
+			sourceTree = "<group>";
+		};
+		2FC343E9B16185CE001CE379 /* ScooterTests */ = {
+			isa = PBXGroup;
+			children = (
+				DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */,
+				6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */,
+			);
+			name = ScooterTests;
+			path = Tests/ScooterTests;
 			sourceTree = "<group>";
 		};
 		E747DC6698FB20D476FBF4B8 = {
 			isa = PBXGroup;
 			children = (
 				2D7A3FFD7DD48461A6635E56 /* Scooter */,
+				2FC343E9B16185CE001CE379 /* ScooterTests */,
 				2AAE20EF63538794045BFE0A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -60,6 +120,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		9C7E6FF7B33AA0ED488E2A68 /* ScooterTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3D566B7DA3C4A8EF72106B3A /* Build configuration list for PBXNativeTarget "ScooterTests" */;
+			buildPhases = (
+				54984E62FF091EBA9AB1D840 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7D3907784F8C34998781061D /* PBXTargetDependency */,
+			);
+			name = ScooterTests;
+			packageProductDependencies = (
+			);
+			productName = ScooterTests;
+			productReference = 9273B262B5915AC3D4CA153D /* ScooterTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		DC316B004153738C82C1970D /* Scooter */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 45F4921FE511567450D7ACC6 /* Build configuration list for PBXNativeTarget "Scooter" */;
@@ -85,8 +163,12 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
+					9C7E6FF7B33AA0ED488E2A68 = {
+						DevelopmentTeam = 6BP7W45U55;
+						ProvisioningStyle = Automatic;
+					};
 					DC316B004153738C82C1970D = {
 						DevelopmentTeam = 6BP7W45U55;
 						ProvisioningStyle = Automatic;
@@ -108,6 +190,7 @@
 			projectRoot = "";
 			targets = (
 				DC316B004153738C82C1970D /* Scooter */,
+				9C7E6FF7B33AA0ED488E2A68 /* ScooterTests */,
 			);
 		};
 /* End PBXProject section */
@@ -118,25 +201,53 @@
 			buildActionMask = 2147483647;
 			files = (
 				55872DB4D22A40C1B742672A /* Assets.xcassets in Resources */,
+				4C04F61879F84C072257E5C6 /* Info.xtool.plist in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		54984E62FF091EBA9AB1D840 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				69D0A7C119B4980ECA29D144 /* TripModelsTests.swift in Sources */,
+				FC6E5698813A6BDA064FBB52 /* VoltixProtocolTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B8B6B0DD717DFC6636D9E280 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				630B4B638775B571522FC9FF /* AutoConnectCoordinator.swift in Sources */,
 				92CC2E9B88062F697872D3A2 /* ContentView.swift in Sources */,
+				A25F4B3A4FBEAA3C6B0D565B /* DashboardView.swift in Sources */,
 				DE7BD6511B5CDC381BC0A81A /* DebugView.swift in Sources */,
+				3C9C64E953C53D8E36F28411 /* RootView.swift in Sources */,
+				C012E0DB3B10AA5187E80E2F /* SavedScooter.swift in Sources */,
 				DD2C7F5104C6CE331187FDBA /* ScooterApp.swift in Sources */,
 				2E30813FDFFB1FA72EF42C86 /* ScooterBLE.swift in Sources */,
+				BB56DE896EE53DA081FB6247 /* ScooterTheme.swift in Sources */,
+				2E679ADB4ADFE2916642D8EE /* SettingsView.swift in Sources */,
+				8DBAD787A83D1A4A166AA796 /* TripMapView.swift in Sources */,
+				AC3BA295A9346DDDB18E2D46 /* TripModels.swift in Sources */,
+				B97B0BE152975A9BBB25092D /* TripRecorder.swift in Sources */,
+				F17AD8DFBF8AC337FFA6E557 /* TripStore.swift in Sources */,
 				A89349064CD6886805084964 /* Voltix.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7D3907784F8C34998781061D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DC316B004153738C82C1970D /* Scooter */;
+			targetProxy = B805595056F353E28D3A78C2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		05273593F72C8DDB0320C936 /* Release */ = {
@@ -188,7 +299,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -196,6 +307,40 @@
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		1AFC5767C823B8C682F41D85 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duketopceo.scooter.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Scooter.app/Scooter";
+			};
+			name = Debug;
+		};
+		4A9BC9E9BF9F0AEC94840281 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.duketopceo.scooter.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Scooter.app/Scooter";
 			};
 			name = Release;
 		};
@@ -272,7 +417,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -305,6 +450,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3D566B7DA3C4A8EF72106B3A /* Build configuration list for PBXNativeTarget "ScooterTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AFC5767C823B8C682F41D85 /* Debug */,
+				4A9BC9E9BF9F0AEC94840281 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		45F4921FE511567450D7ACC6 /* Build configuration list for PBXNativeTarget "Scooter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
