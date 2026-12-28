@@ -23,7 +23,7 @@ targets:
         INFOPLIST_FILE: Scooter/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
   ScooterTests:
     type: bundle.unit-test
     platform: iOS
