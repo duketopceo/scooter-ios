@@ -19,64 +19,79 @@ struct ContentView: View {
     @State private var showDetails = false
 
     var body: some View {
-        ZStack {
-            ScooterBackdrop()
-            ScrollView {
-                VStack(alignment: .leading, spacing: ScooterSpacing.lg) {
-                    connectionCard
-                    if controller.isScanning && controller.discovered.isEmpty && !controller.isConnecting {
-                        scanningEmptyCard
-                    }
-                    if !controller.isConnected && !controller.discovered.isEmpty {
-                        discoveredCard
-                    }
-                    if controller.isConnected {
-                        DashboardView(
-                            telemetry: controller.telemetry,
-                            isRecording: tripRecorder.isRecording,
-                            preferMiles: preferMiles
-                        )
-                        rideCard
-                        primaryControlsCard
-                        moreControlsCard
-                    }
-                    if !controller.isConnecting {
-                        detailsCard
-                    }
-                }
-                .padding(.horizontal, ScooterSpacing.lg)
-                .padding(.top, ScooterSpacing.sm)
-                .padding(.bottom, ScooterSpacing.xl)
-            }
-            .scrollIndicators(.hidden)
-            .scrollDismissesKeyboard(.interactively)
-        }
-        .navigationTitle("W3 Max")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("W3 Max")
-                    .font(.headline)
-                    .contentShape(Rectangle())
-                    .onTapGesture {
-                        titleTaps += 1
-                        if titleTaps >= 5 {
-                            titleTaps = 0
-                            showDebug = true
+        NavigationStack {
+            ZStack {
+                ScooterBackdrop()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: ScooterSpacing.lg) {
+                        connectionCard
+                        if controller.isScanning && controller.discovered.isEmpty && !controller.isConnecting {
+                            scanningEmptyCard
+                        }
+                        if !controller.isConnected && !controller.discovered.isEmpty {
+                            discoveredCard
+                        }
+                        if controller.isConnected {
+                            DashboardView(
+                                telemetry: controller.telemetry,
+                                isRecording: tripRecorder.isRecording,
+                                preferMiles: preferMiles
+                            )
+                            rideCard
+                            primaryControlsCard
+                            moreControlsCard
+                        }
+                        if !controller.isConnecting {
+                            detailsCard
                         }
                     }
+                    .padding(.horizontal, ScooterSpacing.lg)
+                    .padding(.top, ScooterSpacing.sm)
+                    .padding(.bottom, ScooterSpacing.xl)
+                }
+                .scrollIndicators(.hidden)
+                .scrollDismissesKeyboard(.interactively)
+                .refreshable {
+                    guard controller.isConnected else { return }
+                    controller.queryAll()
+                }
             }
-        }
-        .sheet(isPresented: $showDebug) { DebugView(controller: controller) }
-        .onChange(of: controller.telemetry.lightOn) { value in
-            if controller.isConnected { lightOn = value }
-        }
-        .onChange(of: controller.isConnected) { connected in
-            if connected {
-                lightOn = controller.telemetry.lightOn
-            } else {
-                tripRecorder.cancelPendingStart()
+            .navigationTitle("W3 Max")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("W3 Max")
+                        .font(.headline)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            titleTaps += 1
+                            if titleTaps >= 5 {
+                                titleTaps = 0
+                                showDebug = true
+                            }
+                        }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        controller.queryAll()
+                    } label: {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    .disabled(!controller.isConnected)
+                    .accessibilityLabel("Refresh scooter info")
+                }
+            }
+            .sheet(isPresented: $showDebug) { DebugView(controller: controller) }
+            .onChange(of: controller.telemetry.lightOn) { value in
+                if controller.isConnected { lightOn = value }
+            }
+            .onChange(of: controller.isConnected) { connected in
+                if connected {
+                    lightOn = controller.telemetry.lightOn
+                } else {
+                    tripRecorder.cancelPendingStart()
+                }
             }
         }
     }
