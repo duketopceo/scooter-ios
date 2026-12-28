@@ -11,7 +11,9 @@ struct DiscoveredPeripheral: Identifiable {
     var rssi: Int
     var advertisesVoltix: Bool
     var likelyW3Max: Bool
+    var isSystemConnected: Bool = false
 }
+
 
 enum ScanFilter: String, CaseIterable {
     case voltixOnly = "Scooters only (FF60)"
@@ -169,6 +171,7 @@ final class ScooterController: NSObject, ObservableObject {
             withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
+        adoptSystemConnectedPeripherals()
     }
 
     func stopScan() {
@@ -203,7 +206,13 @@ final class ScooterController: NSObject, ObservableObject {
         bluetoothError = nil
         status = "Connecting to \(peripheral.name ?? "device")…"
         BLEDiagnostics.log("CONNECT start id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") state=\(peripheral.state.rawValue)")
-        central?.connect(peripheral, options: nil)
+        if peripheral.state == .connected {
+            cancelReconnect()
+            reconnectAttempt = 0
+            attach(peripheral, statusText: "Connected. Discovering services…")
+        } else {
+            central?.connect(peripheral, options: nil)
+        }
     }
 
     func disconnect() {
@@ -482,13 +491,15 @@ final class ScooterController: NSObject, ObservableObject {
         )
 
         if let idx = discovered.firstIndex(where: { $0.id == peripheral.identifier }) {
+            // RSSI changes constantly; replace in place so rows never reorder.
             discovered[idx] = entry
         } else {
-            discovered.append(entry)
-        }
-        discovered.sort { a, b in
-            if a.likelyW3Max != b.likelyW3Max { return a.likelyW3Max && !b.likelyW3Max }
-            return a.rssi > b.rssi
+            let priorities = discovered.map { $0.likelyW3Max || $0.advertisesVoltix }
+            let index = DiscoveryOrder.insertionIndex(
+                isPriority: entry.likelyW3Max || entry.advertisesVoltix,
+                existingPriorities: priorities
+            )
+            discovered.insert(entry, at: index)
         }
 
         let seen = (discoverySeen[peripheral.identifier] ?? 0) + 1
@@ -505,6 +516,41 @@ final class ScooterController: NSObject, ObservableObject {
         if shouldAutoConnect?(peripheral.identifier, peripheral, displayName, advertisesVoltix) == true {
             BLEDiagnostics.log("AUTOCONNECT id=\(peripheral.identifier.uuidString) name=\(displayName)")
             connect(peripheral)
+        }
+    }
+
+    /// A scooter already linked to this iPad stops advertising, so a normal scan
+    /// cannot see it. List it and connect on tap, or auto-connect when it matches
+    /// the saved scooter or the debug flag.
+    private func adoptSystemConnectedPeripherals() {
+        guard !isConnected, !isConnecting, let central else { return }
+        let attached = central.retrieveConnectedPeripherals(withServices: [Voltix.service])
+        for peripheral in attached {
+            let name = peripheral.name.flatMap { $0.isEmpty ? nil : $0 } ?? "Scooter (FF60)"
+            BLEDiagnostics.log("SYSTEMCONNECTED id=\(peripheral.identifier.uuidString) name=\(name)")
+
+            let entry = DiscoveredPeripheral(
+                id: peripheral.identifier,
+                peripheral: peripheral,
+                displayName: name,
+                rssi: 0,
+                advertisesVoltix: true,
+                likelyW3Max: ScooterIdentity.likelyW3Max(advertisedName: name),
+                isSystemConnected: true
+            )
+            if let idx = discovered.firstIndex(where: { $0.id == peripheral.identifier }) {
+                discovered[idx] = entry
+            } else {
+                let priorities = discovered.map { $0.likelyW3Max || $0.advertisesVoltix }
+                let index = DiscoveryOrder.insertionIndex(isPriority: true, existingPriorities: priorities)
+                discovered.insert(entry, at: index)
+            }
+
+            if shouldAutoConnect?(peripheral.identifier, peripheral, name, true) == true {
+                BLEDiagnostics.log("AUTOCONNECT system id=\(peripheral.identifier.uuidString) name=\(name)")
+                connect(peripheral)
+                return
+            }
         }
     }
 
