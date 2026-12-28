@@ -657,6 +657,7 @@ extension ScooterController: CBCentralManagerDelegate {
 
 extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Service discovery failed: \(error.localizedDescription)")
             return
@@ -677,6 +678,7 @@ extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didDiscoverCharacteristicsFor service: CBService,
                     error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Characteristic discovery failed: \(error.localizedDescription)")
             return
@@ -714,6 +716,7 @@ extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateNotificationStateFor characteristic: CBCharacteristic,
                     error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Notify setup failed: \(error.localizedDescription)")
             return
@@ -728,13 +731,14 @@ extension ScooterController: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral === connected else { return }
         if let error { addLog(.info, "Write error: \(error.localizedDescription)") }
     }
 
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
-        guard error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else { return }
+        guard peripheral === connected, error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else { return }
         rx += [UInt8](data)
         let frames = Voltix.extractFrames(&rx)
         if frames.isEmpty { addLog(.rx, "\(Voltix.hex(data))  (partial)") }
