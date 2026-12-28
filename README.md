@@ -139,8 +139,21 @@ Pick a hand-run `BUILD_NUMBER` above anything CI will reach soon, or avoid hand 
 ## Files
 
 - `Scooter/ScooterBLE.swift` — protocol + CoreBluetooth controller
-- `Scooter/ContentView.swift` — SwiftUI UI
+- `Scooter/ContentView.swift` — SwiftUI screens
+- `Scooter/DashboardView.swift` — live scooter dashboard (speed, battery, status, metrics)
+- `Scooter/ScooterTheme.swift` — spacing, radius, palette, battery thresholds
 - `Scooter/ScooterApp.swift` — app entry point
+- `Tests/ScooterTests/` — protocol and trip model unit tests
+
+## Tests
+
+```bash
+xcodegen generate
+xcodebuild test -project Scooter.xcodeproj -scheme Scooter \
+  -destination 'platform=iOS Simulator,name=iPhone 16' CODE_SIGNING_ALLOWED=NO
+```
+
+PR CI runs the same tests on an available iPhone simulator.
 
 ## Note on TestFlight
 
