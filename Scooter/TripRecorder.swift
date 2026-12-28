@@ -103,7 +103,11 @@ final class TripRecorder: NSObject, ObservableObject {
             latitude: loc?.coordinate.latitude,
             longitude: loc?.coordinate.longitude,
             speedKmh: telemetry.speedKmh,
-            batteryPct: telemetry.batteryPct
+            batteryPct: telemetry.batteryPct,
+            voltageV: telemetry.voltage,
+            currentA: telemetry.currentA,
+            tempC: telemetry.tempC,
+            gear: telemetry.gear
         )
         currentSamples.append(sample)
     }

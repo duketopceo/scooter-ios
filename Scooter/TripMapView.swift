@@ -58,7 +58,7 @@ struct TripsListView: View {
     @EnvironmentObject private var tripStore: TripStore
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Group {
                 if tripStore.trips.isEmpty {
                     VStack(spacing: 12) {
@@ -135,6 +135,9 @@ struct TripDetailView: View {
                 }
                 .padding(.horizontal)
 
+                TripBatterySection(trip: trip)
+                    .padding(.horizontal)
+
                 if let url = trip.appleMapsURL() {
                     Link(destination: url) {
                         Label("Open route in Apple Maps", systemImage: "map")
@@ -153,5 +156,62 @@ struct TripDetailView: View {
         }
         .navigationTitle(trip.startedAt.formatted(date: .abbreviated, time: .shortened))
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+private struct TripBatterySection: View {
+    let trip: TripRecord
+
+    var body: some View {
+        let summary = trip.packSummary
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Battery")
+                .font(.headline)
+            if let start = summary.startPct, let end = summary.endPct {
+                LabeledContent("Charge") {
+                    Text("\(start)% → \(end)% (\(PackFormatting.percentChange(end - start)))")
+                }
+                if let rate = summary.percentChangePerHour {
+                    LabeledContent("Battery rate") {
+                        Text(PackFormatting.percentPerHour(rate))
+                    }
+                }
+                if let dropPerKm = trip.percentDropPerKm {
+                    LabeledContent("Battery drop per km") {
+                        Text(PackFormatting.percentDropPerKm(dropPerKm))
+                    }
+                }
+            } else {
+                Text("No battery samples")
+                    .foregroundStyle(.secondary)
+            }
+            if let start = summary.startVoltage, let end = summary.endVoltage {
+                LabeledContent("Voltage") {
+                    Text("\(PackFormatting.voltage(start)) → \(PackFormatting.voltage(end))")
+                }
+            }
+            if let average = summary.avgCurrentA {
+                LabeledContent("Average current") { Text(PackFormatting.amps(average)) }
+            }
+            if let energy = summary.signedEnergyWh {
+                LabeledContent("Signed energy (∫V×I dt)") {
+                    Text(PackFormatting.signedEnergyWh(energy))
+                }
+            }
+            if let whPerKm = trip.energyWhPerKm {
+                LabeledContent("Energy magnitude per km") {
+                    Text(PackFormatting.whPerKm(whPerKm))
+                }
+            }
+            if let average = summary.avgTempC, let low = summary.minTempC, let high = summary.maxTempC {
+                LabeledContent("Reported temp (avg / range)") {
+                    Text("\(PackFormatting.temperature(average)) · \(PackFormatting.temperature(low))–\(PackFormatting.temperature(high))")
+                }
+            }
+            Text("Older trips only store battery percent. Reported temperature may be controller, not cell, temperature; current sign while moving is not yet verified.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
     }
 }

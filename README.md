@@ -13,6 +13,7 @@ on the phone, talking straight to the scooter.
 - Live dashboard: speed (km/h or mph), battery %, voltage, current, temperature, gear, speed limit
 - Save a favorite scooter and auto-reconnect when it is nearby
 - Record rides with a trip map (location permission asked when you start a ride)
+- Battery tab: per-trip drop (%/km, Wh/km) and automatic charge and discharge sessions (%/h, W)
 - Lock / unlock (with optional 4-digit code; experimental)
 - Light on/off, gear, speed limit, cruise control (some still marked experimental in the UI)
 - Extra controls: zero-start, e-brake, display brightness
@@ -68,6 +69,7 @@ The Voltix byte-level protocol was decompiled from the Android app
   41.30/41.40 V, current 0.00 A, temperature 25/26 °C, speed limit 35 km/h
   (22 mph), gear 0–3 from `0x20` payload[10] low two bits
 - Speed and current while moving: **not yet verified on a ride**
+- Battery/charge logging: implemented; charging inference and current sign are unverified until a full charge is recorded. See `docs/battery-logging.md`.
 - Firmware, serial, BMS info, trip, light state: **not available** — the
   scooter acknowledges those read-only queries with empty payloads
 - Scooter-to-phone trailing check word: **unresolved**; not CRC-16/MODBUS
