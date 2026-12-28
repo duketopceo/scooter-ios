@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0EDE6731C3C31B1AC52D7D58 /* PackAnalyticsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 806D1718229DDCDB6BDBE490 /* PackAnalyticsTests.swift */; };
 		2E30813FDFFB1FA72EF42C86 /* ScooterBLE.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34CD961207155670B4A1F74 /* ScooterBLE.swift */; };
 		2E679ADB4ADFE2916642D8EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0A6C595359042AE742BD0F /* SettingsView.swift */; };
 		3974ED6F665E6CD41C66A912 /* BLEDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 328FBCAED415CD6BB4AA65C2 /* BLEDiagnostics.swift */; };
@@ -17,8 +18,10 @@
 		5DC3D40C88C70D8DF5577807 /* EnergyModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7036E58370CD92ADD050EA82 /* EnergyModels.swift */; };
 		630B4B638775B571522FC9FF /* AutoConnectCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B1D5BEA81FB20A9D8EF3327 /* AutoConnectCoordinator.swift */; };
 		69D0A7C119B4980ECA29D144 /* TripModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */; };
+		8BD86C608A8B2750A8D8CED4 /* DiscoveryOrder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C56F5018581ED0921CB44D2A /* DiscoveryOrder.swift */; };
 		8DBAD787A83D1A4A166AA796 /* TripMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */; };
 		92CC2E9B88062F697872D3A2 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE474CA2092930DC7DCE72FE /* ContentView.swift */; };
+		940DF864B69EC91A86B54780 /* DiscoveryOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99F2EE25C2805FBADA3E8B96 /* DiscoveryOrderTests.swift */; };
 		9D327DC84B95FC33615EB4E0 /* PackAnalytics.swift in Sources */ = {isa = PBXBuildFile; fileRef = D95A31BA04037D62D299D5BE /* PackAnalytics.swift */; };
 		A25F4B3A4FBEAA3C6B0D565B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */; };
 		A89349064CD6886805084964 /* Voltix.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5ABD3EDCF23089CB017121FC /* Voltix.swift */; };
@@ -64,14 +67,17 @@
 		7036E58370CD92ADD050EA82 /* EnergyModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyModels.swift; sourceTree = "<group>"; };
 		71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterTheme.swift; sourceTree = "<group>"; };
 		7A7915950E9ED18A54CCEBAD /* ScooterReconnectPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterReconnectPolicyTests.swift; sourceTree = "<group>"; };
+		806D1718229DDCDB6BDBE490 /* PackAnalyticsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackAnalyticsTests.swift; sourceTree = "<group>"; };
 		8705F63D278B2A035CEF795C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripMapView.swift; sourceTree = "<group>"; };
 		9273B262B5915AC3D4CA153D /* ScooterTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ScooterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		99F2EE25C2805FBADA3E8B96 /* DiscoveryOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryOrderTests.swift; sourceTree = "<group>"; };
 		AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
 		AD1197A7976F7A519E1B76AA /* EnergyLogger.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyLogger.swift; sourceTree = "<group>"; };
 		B163F5F8B0A5011168A88A0B /* EnergyStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnergyStore.swift; sourceTree = "<group>"; };
 		BE474CA2092930DC7DCE72FE /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		C34CD961207155670B4A1F74 /* ScooterBLE.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterBLE.swift; sourceTree = "<group>"; };
+		C56F5018581ED0921CB44D2A /* DiscoveryOrder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoveryOrder.swift; sourceTree = "<group>"; };
 		D8C5A33D2E9A689C75A3CD04 /* TripRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripRecorder.swift; sourceTree = "<group>"; };
 		D95A31BA04037D62D299D5BE /* PackAnalytics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PackAnalytics.swift; sourceTree = "<group>"; };
 		DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripModelsTests.swift; sourceTree = "<group>"; };
@@ -97,6 +103,7 @@
 				BE474CA2092930DC7DCE72FE /* ContentView.swift */,
 				AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */,
 				42FC1CFDC5030974A6173E4C /* DebugView.swift */,
+				C56F5018581ED0921CB44D2A /* DiscoveryOrder.swift */,
 				AD1197A7976F7A519E1B76AA /* EnergyLogger.swift */,
 				7036E58370CD92ADD050EA82 /* EnergyModels.swift */,
 				B163F5F8B0A5011168A88A0B /* EnergyStore.swift */,
@@ -121,6 +128,8 @@
 		2FC343E9B16185CE001CE379 /* ScooterTests */ = {
 			isa = PBXGroup;
 			children = (
+				99F2EE25C2805FBADA3E8B96 /* DiscoveryOrderTests.swift */,
+				806D1718229DDCDB6BDBE490 /* PackAnalyticsTests.swift */,
 				7A7915950E9ED18A54CCEBAD /* ScooterReconnectPolicyTests.swift */,
 				DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */,
 				6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */,
@@ -233,6 +242,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				940DF864B69EC91A86B54780 /* DiscoveryOrderTests.swift in Sources */,
+				0EDE6731C3C31B1AC52D7D58 /* PackAnalyticsTests.swift in Sources */,
 				CB1587787E20539B890358A3 /* ScooterReconnectPolicyTests.swift in Sources */,
 				69D0A7C119B4980ECA29D144 /* TripModelsTests.swift in Sources */,
 				FC6E5698813A6BDA064FBB52 /* VoltixProtocolTests.swift in Sources */,
@@ -249,6 +260,7 @@
 				92CC2E9B88062F697872D3A2 /* ContentView.swift in Sources */,
 				A25F4B3A4FBEAA3C6B0D565B /* DashboardView.swift in Sources */,
 				DE7BD6511B5CDC381BC0A81A /* DebugView.swift in Sources */,
+				8BD86C608A8B2750A8D8CED4 /* DiscoveryOrder.swift in Sources */,
 				EE1EA3741100DD30E5738C2D /* EnergyLogger.swift in Sources */,
 				5DC3D40C88C70D8DF5577807 /* EnergyModels.swift in Sources */,
 				F3351EDA024E98778455142A /* EnergyStore.swift in Sources */,

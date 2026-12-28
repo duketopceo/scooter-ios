@@ -315,10 +315,15 @@ struct ContentView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
                             HStack(spacing: ScooterSpacing.xs) {
-                                Image(systemName: "antenna.radiowaves.left.and.right")
-                                    .font(.caption2)
-                                Text("\(item.rssi) dBm")
-                                    .font(.caption.monospacedDigit())
+                                if item.isSystemConnected {
+                                    Text("Connected to this iPad")
+                                        .font(.caption)
+                                } else {
+                                    Image(systemName: "antenna.radiowaves.left.and.right")
+                                        .font(.caption2)
+                                    Text("\(item.rssi) dBm")
+                                        .font(.caption.monospacedDigit())
+                                }
                                 if item.likelyW3Max {
                                     badge("W3?", tint: ScooterPalette.good, accessibilityLabel: "Likely W3 Max")
                                 }
