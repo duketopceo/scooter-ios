@@ -22,6 +22,7 @@
 		B97B0BE152975A9BBB25092D /* TripRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8C5A33D2E9A689C75A3CD04 /* TripRecorder.swift */; };
 		BB56DE896EE53DA081FB6247 /* ScooterTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */; };
 		C012E0DB3B10AA5187E80E2F /* SavedScooter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 691E6BD44765B78D9294616D /* SavedScooter.swift */; };
+		CB1587787E20539B890358A3 /* ScooterReconnectPolicyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A7915950E9ED18A54CCEBAD /* ScooterReconnectPolicyTests.swift */; };
 		DD2C7F5104C6CE331187FDBA /* ScooterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54DEC0AC58BC01AC91CECD5C /* ScooterApp.swift */; };
 		DE7BD6511B5CDC381BC0A81A /* DebugView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42FC1CFDC5030974A6173E4C /* DebugView.swift */; };
 		F17AD8DFBF8AC337FFA6E557 /* TripStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63A24B06CB25ECDE98D04AFC /* TripStore.swift */; };
@@ -53,6 +54,7 @@
 		6C391FC62CB6F211BD27E4CD /* Scooter.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Scooter.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoltixProtocolTests.swift; sourceTree = "<group>"; };
 		71E1AE68DD8392E441FD9931 /* ScooterTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterTheme.swift; sourceTree = "<group>"; };
+		7A7915950E9ED18A54CCEBAD /* ScooterReconnectPolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterReconnectPolicyTests.swift; sourceTree = "<group>"; };
 		8705F63D278B2A035CEF795C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		89BEC8551AF6AE9A358BE7D0 /* TripMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripMapView.swift; sourceTree = "<group>"; };
 		9273B262B5915AC3D4CA153D /* ScooterTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ScooterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -101,6 +103,7 @@
 		2FC343E9B16185CE001CE379 /* ScooterTests */ = {
 			isa = PBXGroup;
 			children = (
+				7A7915950E9ED18A54CCEBAD /* ScooterReconnectPolicyTests.swift */,
 				DEE5674CB6C24114B8B893A0 /* TripModelsTests.swift */,
 				6F5A9A741DE8417434F62F62 /* VoltixProtocolTests.swift */,
 			);
@@ -212,6 +215,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CB1587787E20539B890358A3 /* ScooterReconnectPolicyTests.swift in Sources */,
 				69D0A7C119B4980ECA29D144 /* TripModelsTests.swift in Sources */,
 				FC6E5698813A6BDA064FBB52 /* VoltixProtocolTests.swift in Sources */,
 			);

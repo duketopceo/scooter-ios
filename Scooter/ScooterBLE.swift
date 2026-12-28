@@ -32,6 +32,14 @@ enum ScooterIdentity {
 
 // MARK: - BLE controller
 
+enum ScooterReconnectPolicy {
+    /// Exponential backoff capped at 30 seconds. Attempt 1 waits 1 s.
+    static func backoffDelay(attempt: Int) -> TimeInterval {
+        let safeAttempt = max(1, attempt)
+        return min(pow(2.0, Double(safeAttempt - 1)), 30.0)
+    }
+}
+
 final class ScooterController: NSObject, ObservableObject {
     @Published var bluetoothReady = false
     @Published var bluetoothError: String?
@@ -70,9 +78,21 @@ final class ScooterController: NSObject, ObservableObject {
     private var pollTimer: Timer?
     private var setupTimer: Timer?
 
+    /// True from an explicit connect until an explicit disconnect or a wrong-device failure.
+    /// CoreBluetooth keeps a pending connect alive in the background and restores it on relaunch,
+    /// which is what keeps the scooter linked when the screen locks.
+    private var wantsConnection = false
+    private var reconnectWorkItem: DispatchWorkItem?
+    private var reconnectAttempt = 0
+    private static let centralRestoreID = "com.duketopceo.scooter.central"
+
     override init() {
         super.init()
-        central = CBCentralManager(delegate: self, queue: .main)
+        central = CBCentralManager(
+            delegate: self,
+            queue: .main,
+            options: [CBCentralManagerOptionRestoreIdentifierKey: Self.centralRestoreID]
+        )
     }
 
     func refreshSavedScooterFromStore() {
@@ -145,6 +165,9 @@ final class ScooterController: NSObject, ObservableObject {
     func connect(_ peripheral: CBPeripheral) {
         stopScan()
         cancelSetupTimer()
+        cancelReconnect()
+        reconnectAttempt = 0
+        wantsConnection = true
         pollTimer?.invalidate()
         pollTimer = nil
         // Drop any prior link before starting a new attempt.
@@ -163,6 +186,8 @@ final class ScooterController: NSObject, ObservableObject {
     }
 
     func disconnect() {
+        wantsConnection = false
+        cancelReconnect()
         cancelSetupTimer()
         pollTimer?.invalidate()
         pollTimer = nil
@@ -181,6 +206,45 @@ final class ScooterController: NSObject, ObservableObject {
             guard seen.insert(peripheral.identifier).inserted else { continue }
             central?.cancelPeripheralConnection(peripheral)
         }
+    }
+
+    private func cancelReconnect() {
+        reconnectWorkItem?.cancel()
+        reconnectWorkItem = nil
+    }
+
+    /// Called after an unexpected drop: hand CoreBluetooth a pending connect so the system
+    /// reconnects even while the app is backgrounded or the screen is locked.
+    private func beginReconnect(to peripheral: CBPeripheral) {
+        guard wantsConnection else { return }
+        connectingPeripheral = peripheral
+        isConnecting = true
+        isConnected = false
+        peripheral.delegate = self
+        bluetoothError = nil
+        status = "Connection lost. Reconnecting…"
+        central?.connect(peripheral, options: nil)
+    }
+
+    /// Pending connects normally complete on their own. Retry after a failed attempt with backoff.
+    private func scheduleReconnect(to peripheral: CBPeripheral) {
+        guard wantsConnection else { return }
+        cancelReconnect()
+        reconnectAttempt += 1
+        let delay = ScooterReconnectPolicy.backoffDelay(attempt: reconnectAttempt)
+        connectingPeripheral = peripheral
+        isConnecting = true
+        isConnected = false
+        status = "Reconnecting to scooter…"
+        let work = DispatchWorkItem { [weak self, weak peripheral] in
+            guard let self, let peripheral, self.wantsConnection else { return }
+            self.connectingPeripheral = peripheral
+            self.isConnecting = true
+            peripheral.delegate = self
+            self.central?.connect(peripheral, options: nil)
+        }
+        reconnectWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     private func resetSessionState() {
@@ -419,6 +483,7 @@ final class ScooterController: NSObject, ObservableObject {
         guard notifyEnabled, writeCharacteristic != nil else { return }
         cancelSetupTimer()
         bluetoothError = nil
+        connectingPeripheral = nil
         isConnecting = false
         isConnected = true
         status = "Connected to scooter"
@@ -443,10 +508,17 @@ final class ScooterController: NSObject, ObservableObject {
         cancelSetupTimer()
         bluetoothError = message
         status = message
-        isConnected = false
-        isConnecting = false
-        if disconnect, let connected {
-            central?.cancelPeripheralConnection(connected)
+        if disconnect {
+            wantsConnection = false
+            cancelReconnect()
+            let target = connected ?? connectingPeripheral
+            resetSessionState()
+            if let target {
+                central?.cancelPeripheralConnection(target)
+            }
+        } else {
+            isConnected = false
+            isConnecting = false
         }
     }
 }
@@ -457,6 +529,34 @@ extension ScooterController: CBCentralManagerDelegate {
         case .poweredOn:
             bluetoothReady = true
             bluetoothError = nil
+            if wantsConnection {
+                if let pending = connectingPeripheral {
+                    switch pending.state {
+                    case .connected:
+                        cancelReconnect()
+                        reconnectAttempt = 0
+                        attach(pending, statusText: "Reconnected to scooter")
+                    case .connecting:
+                        break
+                    default:
+                        central.connect(pending, options: nil)
+                    }
+                    return
+                }
+                if let active = connected {
+                    if active.state == .connected {
+                        if writeCharacteristic == nil, !isConnecting {
+                            attach(active, statusText: "Reconnected to scooter")
+                        }
+                    } else if active.state != .connecting {
+                        isConnecting = true
+                        isConnected = false
+                        status = "Reconnecting to scooter…"
+                        central.connect(active, options: nil)
+                    }
+                    return
+                }
+            }
             if let bootstrap = bluetoothBootstrap {
                 bootstrap(self)
             } else {
@@ -484,12 +584,48 @@ extension ScooterController: CBCentralManagerDelegate {
         upsertDiscovery(peripheral: peripheral, advertisementData: advertisementData, rssi: RSSI.intValue)
     }
 
+    func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
+        guard let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral],
+              !restored.isEmpty else { return }
+        let savedID = savedFavorite?.id ?? connectedID
+        let peripheral = restored.first(where: { $0.identifier == savedID }) ?? restored[0]
+        peripheral.delegate = self
+        wantsConnection = true
+        connectedID = peripheral.identifier
+        if peripheral.state == .connected {
+            cancelReconnect()
+            reconnectAttempt = 0
+            attach(peripheral, statusText: "Reconnected to scooter")
+        } else {
+            connectingPeripheral = peripheral
+            isConnecting = true
+            isConnected = false
+            status = "Reconnecting to scooter…"
+            if peripheral.state != .connecting {
+                central.connect(peripheral, options: nil)
+            }
+        }
+    }
+
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        guard wantsConnection, let pending = connectingPeripheral, pending === peripheral else {
+            central.cancelPeripheralConnection(peripheral)
+            return
+        }
+        cancelReconnect()
+        reconnectAttempt = 0
+        attach(peripheral, statusText: "Connected. Discovering services…")
+    }
+
+    private func attach(_ peripheral: CBPeripheral, statusText: String) {
         connected = peripheral
+        connectingPeripheral = nil
         connectedID = peripheral.identifier
         peripheral.delegate = self
         bluetoothError = nil
-        status = "Connected. Discovering services…"
+        isConnected = false
+        isConnecting = true
+        status = statusText
         beginSetupTimeout(for: peripheral)
         peripheral.discoverServices(nil)
     }
@@ -497,8 +633,10 @@ extension ScooterController: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager,
                         didFailToConnect peripheral: CBPeripheral,
                         error: Error?) {
-        status = "Connect failed: \(error?.localizedDescription ?? "unknown error")"
+        guard peripheral === connectingPeripheral, wantsConnection else { return }
+        cancelSetupTimer()
         resetSessionState()
+        scheduleReconnect(to: peripheral)
     }
 
     func centralManager(_ central: CBCentralManager,
@@ -509,12 +647,17 @@ extension ScooterController: CBCentralManagerDelegate {
         pollTimer?.invalidate()
         pollTimer = nil
         resetSessionState()
-        status = error == nil ? "Disconnected" : "Disconnected: \(error!.localizedDescription)"
+        guard wantsConnection else {
+            status = error == nil ? "Disconnected" : "Disconnected: \(error!.localizedDescription)"
+            return
+        }
+        beginReconnect(to: peripheral)
     }
 }
 
 extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral, didDiscoverServices error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Service discovery failed: \(error.localizedDescription)")
             return
@@ -535,6 +678,7 @@ extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didDiscoverCharacteristicsFor service: CBService,
                     error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Characteristic discovery failed: \(error.localizedDescription)")
             return
@@ -572,6 +716,7 @@ extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateNotificationStateFor characteristic: CBCharacteristic,
                     error: Error?) {
+        guard peripheral === connected else { return }
         if let error {
             failSetup("Notify setup failed: \(error.localizedDescription)")
             return
@@ -586,13 +731,14 @@ extension ScooterController: CBPeripheralDelegate {
     }
 
     func peripheral(_ peripheral: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?) {
+        guard peripheral === connected else { return }
         if let error { addLog(.info, "Write error: \(error.localizedDescription)") }
     }
 
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
-        guard error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else { return }
+        guard peripheral === connected, error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else { return }
         rx += [UInt8](data)
         let frames = Voltix.extractFrames(&rx)
         if frames.isEmpty { addLog(.rx, "\(Voltix.hex(data))  (partial)") }
