@@ -63,7 +63,11 @@ struct ContentView: View {
                 if controller.isConnected { lightOn = value }
             }
             .onChange(of: controller.isConnected) { connected in
-                if connected { lightOn = controller.telemetry.lightOn }
+                if connected {
+                    lightOn = controller.telemetry.lightOn
+                } else {
+                    tripRecorder.cancelPendingStart()
+                }
             }
         }
     }
@@ -211,7 +215,7 @@ struct ContentView: View {
 
     private var dashboardSection: some View {
         Section {
-            DashboardView(telemetry: controller.telemetry, isRecording: tripRecorder.isRecording)
+            DashboardView(telemetry: controller.telemetry, isRecording: tripRecorder.isRecording, preferMiles: preferMiles)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             Button {
@@ -268,6 +272,7 @@ struct ContentView: View {
                     .onChange(of: zeroStart) { v in controller.setStartMode(zeroStart: v) }
                 Toggle("Scooter display in miles (exp.)", isOn: $scooterDisplayMiles)
                     .onChange(of: scooterDisplayMiles) { v in controller.setUnits(miles: v) }
+                Toggle("Show phone speed in mph", isOn: $preferMiles)
                 Stepper(value: $eBrake, in: 0...3) { Text("Electronic brake: \(eBrake)") }
                     .onChange(of: eBrake) { v in controller.setEBrake(v) }
                 Stepper(value: $brightness, in: 1...5) { Text("Display brightness: \(brightness)") }

@@ -1,6 +1,11 @@
 import CoreLocation
 import Foundation
 
+enum RideStartPolicy {
+    /// Recording needs a live scooter because ride controls are shown only while connected.
+    static func canBeginRide(isConnected: Bool) -> Bool { isConnected }
+}
+
 final class TripRecorder: NSObject, ObservableObject {
     @Published private(set) var isRecording = false
     @Published var locationAuthorization: CLAuthorizationStatus = .notDetermined
@@ -37,6 +42,11 @@ final class TripRecorder: NSObject, ObservableObject {
 
     func startRide() {
         guard !isRecording else { return }
+        guard RideStartPolicy.canBeginRide(isConnected: controller?.isConnected == true) else {
+            startRequestedWhileUndetermined = false
+            locationError = "Reconnect to your scooter before starting a ride."
+            return
+        }
         requestLocationPermission()
         let status = locationManager.authorizationStatus
         guard status == .authorizedWhenInUse || status == .authorizedAlways else {
@@ -56,6 +66,10 @@ final class TripRecorder: NSObject, ObservableObject {
             self?.captureSample()
         }
         captureSample()
+    }
+
+    func cancelPendingStart() {
+        startRequestedWhileUndetermined = false
     }
 
     func endRide() {
