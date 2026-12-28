@@ -26,7 +26,8 @@ enum AutoConnectCoordinator {
             }
             guard controller.autoConnectEnabled,
                   id == controller.autoConnectID,
-                  !controller.isConnected else { return false }
+                  !controller.isConnected,
+                  !controller.isConnecting else { return false }
             return true
         }
     }

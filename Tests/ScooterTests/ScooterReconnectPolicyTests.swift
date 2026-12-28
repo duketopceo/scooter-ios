@@ -2,6 +2,11 @@ import XCTest
 @testable import Scooter
 
 final class ScooterReconnectPolicyTests: XCTestCase {
+    func testConnectTimeoutIsLongerThanOneRetry() {
+        XCTAssertEqual(ScooterReconnectPolicy.connectTimeout, 15)
+        XCTAssertGreaterThan(ScooterReconnectPolicy.connectTimeout, 1)
+    }
+
     func testBackoffStartsAtOneSecondAndDoubles() {
         XCTAssertEqual(ScooterReconnectPolicy.backoffDelay(attempt: 1), 1)
         XCTAssertEqual(ScooterReconnectPolicy.backoffDelay(attempt: 2), 2)
