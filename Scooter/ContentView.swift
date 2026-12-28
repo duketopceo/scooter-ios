@@ -278,6 +278,14 @@ struct ContentView: View {
         }
     }
 
+    private var noteSection: some View {
+        Section {
+            Text("Battery and speed decoding is provisional. Verify against the scooter's own display before trusting it.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+    }
+
     private var identifyHelpSection: some View {
         Section("Find your scooter") {
             Text("Stem sticker: serial \(ScooterIdentity.exampleSerial) (Voltix bind QR). BLE name may include W3MAX or part of that serial—not “HopCycle”.")
