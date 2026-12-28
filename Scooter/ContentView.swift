@@ -160,7 +160,7 @@ struct ContentView: View {
                         systemImage: controller.isScanning ? "stop.fill" : "dot.radiowaves.left.and.right"
                     )
                 }
-                .buttonStyle(ScooterGlassButtonStyle(prominent: true, expands: true))
+                .buttonStyle(ScooterGlassButtonStyle(foreground: .black, prominent: true, expands: true))
                 .disabled(controller.isConnecting || !controller.bluetoothReady)
                 .opacity(controller.bluetoothReady ? 1 : 0.48)
             }
