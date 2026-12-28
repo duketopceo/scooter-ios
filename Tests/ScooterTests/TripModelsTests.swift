@@ -84,6 +84,21 @@ final class TripModelsTests: XCTestCase {
         XCTAssertEqual(TripFormatting.duration(3661), "1:01:01")
     }
 
+    func testRideStartRequiresConnectedScooter() {
+        XCTAssertTrue(RideStartPolicy.canBeginRide(isConnected: true))
+        XCTAssertFalse(RideStartPolicy.canBeginRide(isConnected: false))
+    }
+
+    func testDashboardPhoneSpeedPreference() {
+        XCTAssertEqual(DashboardUnits.primarySpeed(kmh: 25, preferMiles: false), "25.0")
+        XCTAssertEqual(DashboardUnits.primarySpeed(kmh: 25, preferMiles: true), "15.5")
+        XCTAssertEqual(DashboardUnits.secondarySpeed(kmh: 25, preferMiles: false), "15.5")
+        XCTAssertEqual(DashboardUnits.secondarySpeed(kmh: 25, preferMiles: true), "25.0")
+        XCTAssertEqual(DashboardUnits.limitLabel(kmh: 25, preferMiles: false), "Limit 25 km/h")
+        XCTAssertEqual(DashboardUnits.limitLabel(kmh: 25, preferMiles: true), "Limit 16 mph")
+        XCTAssertTrue(DashboardUnits.accessibilitySpeed(kmh: 25, preferMiles: true).contains("miles per hour"))
+    }
+
     func testTripRecordCodableRoundTrip() throws {
         let trip = TripRecord(
             id: UUID(), startedAt: Date(timeIntervalSince1970: 100), endedAt: Date(timeIntervalSince1970: 200),

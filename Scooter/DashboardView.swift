@@ -1,10 +1,36 @@
 import SwiftUI
 
+/// Unit formatting shared by the dashboard and its tests.
+enum DashboardUnits {
+    static func primarySpeed(kmh: Double, preferMiles: Bool) -> String {
+        String(format: "%.1f", preferMiles ? kmh / 1.609 : kmh)
+    }
+
+    static func secondarySpeed(kmh: Double, preferMiles: Bool) -> String {
+        String(format: "%.1f", preferMiles ? kmh : kmh / 1.609)
+    }
+
+    static func limitLabel(kmh: Int, preferMiles: Bool) -> String {
+        if preferMiles {
+            return String(format: "Limit %.0f mph", (Double(kmh) / 1.609).rounded())
+        }
+        return "Limit \(kmh) km/h"
+    }
+
+    static func accessibilitySpeed(kmh: Double, preferMiles: Bool) -> String {
+        if preferMiles {
+            return "Speed \(primarySpeed(kmh: kmh, preferMiles: true)) miles per hour"
+        }
+        return "Speed \(primarySpeed(kmh: kmh, preferMiles: false)) kilometers per hour"
+    }
+}
+
 /// Connected-state dashboard card: speed, battery, status and experimental metrics.
 /// Reads only `ScooterTelemetry`; the hosting view owns the controller and refresh action.
 struct DashboardView: View {
     let telemetry: ScooterTelemetry
     let isRecording: Bool
+    let preferMiles: Bool
 
     @ScaledMetric(relativeTo: .largeTitle) private var speedSize: CGFloat = 68
 
@@ -25,7 +51,7 @@ struct DashboardView: View {
             result.append(StatusChip(icon: "speedometer", label: "Cruise", tint: ScooterPalette.info))
         }
         if let limit = telemetry.speedLimitKmh {
-            result.append(StatusChip(icon: "gauge", label: "Limit \(limit) km/h", tint: .secondary))
+            result.append(StatusChip(icon: "gauge", label: DashboardUnits.limitLabel(kmh: limit, preferMiles: preferMiles), tint: .secondary))
         }
         return result
     }
@@ -64,22 +90,22 @@ struct DashboardView: View {
     private var speedHeader: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: ScooterSpacing.xxs) {
-                Text(String(format: "%.1f", telemetry.speedKmh))
+                Text(DashboardUnits.primarySpeed(kmh: telemetry.speedKmh, preferMiles: preferMiles))
                     .font(.system(size: speedSize, weight: .bold, design: .rounded))
                     .monospacedDigit()
                     .minimumScaleFactor(0.5)
                     .lineLimit(1)
-                    .accessibilityLabel(Text("Speed \(String(format: "%.1f", telemetry.speedKmh)) kilometers per hour"))
-                Text("km/h")
+                    .accessibilityLabel(Text(DashboardUnits.accessibilitySpeed(kmh: telemetry.speedKmh, preferMiles: preferMiles)))
+                Text(preferMiles ? "mph" : "km/h")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: ScooterSpacing.sm)
             VStack(alignment: .trailing, spacing: ScooterSpacing.xxs) {
-                Text(String(format: "%.1f", telemetry.speedKmh / 1.609))
+                Text(DashboardUnits.secondarySpeed(kmh: telemetry.speedKmh, preferMiles: preferMiles))
                     .font(.title3.weight(.semibold))
                     .monospacedDigit()
-                Text("mph")
+                Text(preferMiles ? "km/h" : "mph")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
