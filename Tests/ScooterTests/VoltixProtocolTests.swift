@@ -76,6 +76,7 @@ final class VoltixProtocolTests: XCTestCase {
         XCTAssertEqual(telemetry.speedKmh, 50.6, accuracy: 0.001)
         XCTAssertEqual(telemetry.speedLimitKmh, 25)
         XCTAssertEqual(telemetry.rawQueryCar, payload)
+        XCTAssertNil(telemetry.gear)
         XCTAssertNotNil(telemetry.lastUpdate)
     }
 
@@ -109,6 +110,58 @@ final class VoltixProtocolTests: XCTestCase {
         XCTAssertEqual(telemetry.voltage ?? 0, 42.0, accuracy: 0.001)
         XCTAssertEqual(telemetry.currentA ?? 0, 1.5, accuracy: 0.001)
         XCTAssertEqual(telemetry.tempC ?? 0, 25.0, accuracy: 0.001)
+    }
+
+    func testLiveW3MaxMeter1FrameExtractsAndDecodes() {
+        // Captured from W3MAX-US over FF61 on 2026-12-28.
+        let hex = "1A A1 20 03 12 00 00 00 64 00 00 00 23 00 00 0B 40 22 30 30 01 03 03 2E 14 1F F1"
+        var buffer = [UInt8](Voltix.parseHex(hex)!)
+        let frames = Voltix.extractFrames(&buffer)
+        XCTAssertEqual(frames.count, 1)
+        XCTAssertTrue(buffer.isEmpty)
+        let payload = Voltix.payload(frames[0])
+        XCTAssertEqual(payload.count, 18)
+
+        var telemetry = ScooterTelemetry()
+        Voltix.applyQueryCar(payload, to: &telemetry)
+        XCTAssertEqual(telemetry.batteryPct, 100)
+        XCTAssertEqual(telemetry.faultCode, 0)
+        XCTAssertEqual(telemetry.speedKmh, 0, accuracy: 0.001)
+        XCTAssertEqual(telemetry.speedLimitKmh, 35)
+        XCTAssertEqual(telemetry.rawQueryCar, payload)
+        XCTAssertEqual(telemetry.gear, 3)
+        XCTAssertNotNil(telemetry.lastUpdate)
+    }
+
+    func testLiveW3MaxGearByteMapsZeroThroughThree() {
+        // Captured after sending 0x35 for gears 0–3 at rest: payload[10] = 0x08...0x0B.
+        for gear in 0...3 {
+            var payload = [UInt8](Voltix.parseHex("00 00 00 64 00 00 00 23 00 00 08 40 22 30 30 01 03 03")!)
+            payload[10] = UInt8(0x08 + gear)
+            var telemetry = ScooterTelemetry()
+            Voltix.applyQueryCar(payload, to: &telemetry)
+            XCTAssertEqual(telemetry.gear, gear)
+        }
+    }
+
+    func testLiveW3MaxMeter2FrameDecodesVoltageCurrentAndTemp() {
+        // Two real 0x21 pushes; only temperature payload[14] changed (25 -> 26 C).
+        let hexA = "1A A1 21 03 12 00 00 22 10 00 00 00 00 60 03 00 00 00 00 19 0F 03 03 AC F0 1F F1"
+        let hexB = "1A A1 21 03 12 00 00 22 10 00 00 00 00 60 03 00 00 00 00 1A 0F 03 03 AC 00 1F F1"
+        for (hex, temp) in [(hexA, 25.0), (hexB, 26.0)] {
+            var buffer = [UInt8](Voltix.parseHex(hex)!)
+            let frames = Voltix.extractFrames(&buffer)
+            XCTAssertEqual(frames.count, 1)
+            let payload = Voltix.payload(frames[0])
+            XCTAssertEqual(payload.count, 18)
+
+            var telemetry = ScooterTelemetry()
+            Voltix.applyMeter2(payload, to: &telemetry, tempOffset: 14, tempScale: 1.0)
+            XCTAssertEqual(telemetry.voltage ?? 0, 41.30, accuracy: 0.001)
+            XCTAssertEqual(telemetry.currentA ?? 0, 0, accuracy: 0.001)
+            XCTAssertEqual(telemetry.tempC ?? 0, temp, accuracy: 0.001)
+            XCTAssertEqual(telemetry.rawMeter2, payload)
+        }
     }
 
     func testUnlockFrameCarriesPassword() {
@@ -158,5 +211,14 @@ final class VoltixProtocolTests: XCTestCase {
         XCTAssertTrue(ScooterIdentity.likelyW3Max(advertisedName: "W3MAX-13795"))
         XCTAssertTrue(ScooterIdentity.likelyW3Max(advertisedName: "voltix"))
         XCTAssertFalse(ScooterIdentity.likelyW3Max(advertisedName: "Headphones"))
+    }
+
+    func testScanFilterIncludesNamedScooterWithoutFF60Advertisement() {
+        XCTAssertTrue(ScanFilter.voltixOnly.includes(name: "W3MAX-US", advertisesVoltix: false))
+        XCTAssertTrue(ScanFilter.voltixOnly.includes(name: "Unnamed", advertisesVoltix: true))
+        XCTAssertFalse(ScanFilter.voltixOnly.includes(name: "S22 E4C8 LE", advertisesVoltix: false))
+        XCTAssertFalse(ScanFilter.voltixOnly.includes(name: "", advertisesVoltix: false))
+        XCTAssertTrue(ScanFilter.allNamed.includes(name: "S22 E4C8 LE", advertisesVoltix: false))
+        XCTAssertFalse(ScanFilter.allNamed.includes(name: "", advertisesVoltix: false))
     }
 }

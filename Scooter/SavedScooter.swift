@@ -11,6 +11,7 @@ final class SavedScooterStore {
 
     private let favoriteKey = "scooter.favorite"
     private let autoConnectKey = "scooter.autoConnect"
+    private let lastConnectedKey = "scooter.lastConnected"
 
     var autoConnectEnabled: Bool {
         get {
@@ -32,5 +33,19 @@ final class SavedScooterStore {
 
     func clearFavorite() {
         UserDefaults.standard.removeObject(forKey: favoriteKey)
+    }
+
+    var lastConnectedID: UUID? {
+        get {
+            guard let raw = UserDefaults.standard.string(forKey: lastConnectedKey) else { return nil }
+            return UUID(uuidString: raw)
+        }
+        set {
+            if let newValue {
+                UserDefaults.standard.set(newValue.uuidString, forKey: lastConnectedKey)
+            } else {
+                UserDefaults.standard.removeObject(forKey: lastConnectedKey)
+            }
+        }
     }
 }

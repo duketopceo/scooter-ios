@@ -13,14 +13,18 @@ struct ScooterTelemetry {
     var lightFlags: UInt8 = 0
     var statusFlags: UInt8 = 0
     var speedLimitKmh: Int?
+    /// Gear/mode reported in meter-1 payload[10] low two bits (0–3). Verified live against 0x35.
+    var gear: Int?
     var voltage: Double?
     var currentA: Double?
     var tempC: Double?
     var tripRaw: [UInt8]?
     var serial: String?
     var firmware: String?
-    /// Last raw 0x60 payload so unknown fields (odometer, trip) can be read off the Debug panel.
+    /// Last raw meter-1 payload so unknown fields (odometer, trip) can be read off the Debug panel.
     var rawQueryCar: [UInt8] = []
+    /// Last raw meter-2 payload.
+    var rawMeter2: [UInt8] = []
     var lastUpdate: Date?
 
     var lightOn: Bool { lightFlags & 0x01 != 0 }
@@ -62,6 +66,7 @@ enum Voltix {
         case heartbeat = 0x10, connect = 0x30, powerOn = 0x31, lock = 0x32, light = 0x33
         case gaugeBrightness = 0x34, gear = 0x35, speedLimit = 0x36, eBrake = 0x37, cruise = 0x38
         case startMode = 0x39, driveMode = 0x3B, unit = 0x3C, singleMile = 0x3E, smartLock = 0x47
+        case meter1 = 0x20, meter2 = 0x21
         case queryCar = 0x60, querySN = 0x61, querySpeedLimit = 0x62, queryLight = 0x63
         case queryBMSVoltage = 0x64, queryBMSInfo = 0x65, queryFirmware = 0x66
     }
@@ -144,7 +149,7 @@ enum Voltix {
         return (lo == UInt8(crc & 0xFF) && hi == UInt8(crc >> 8)) || (hi == UInt8(crc & 0xFF) && lo == UInt8(crc >> 8))
     }
 
-    /// Meter-1 telemetry (cmd 0x60). Offsets from the app's parser, relative to the payload.
+    /// Meter-1 telemetry (pushed as 0x20 by the W3 Max; also used for 0x60 replies). Offsets relative to the payload.
     static func applyQueryCar(_ p: [UInt8], to t: inout ScooterTelemetry) {
         t.rawQueryCar = p
         t.lastUpdate = Date()
@@ -156,14 +161,17 @@ enum Voltix {
         let high = p.count > 8 ? Int(p[8] & 0x03) : 0
         t.speedKmh = Double(Int(p[4]) | (high << 8)) * 0.1
         if p.count > 7, p[7] > 0, p[7] < 80 { t.speedLimitKmh = Int(p[7]) }
+        if p.count > 10 { t.gear = Int(p[10] & 0x03) }
     }
 
-    /// Meter-2 block (voltage, current, temperature). Experimental.
-    static func applyMeter2(_ p: [UInt8], to t: inout ScooterTelemetry) {
+    /// Meter-2 block (voltage, current, temperature).
+    /// Live 0x21 pushes put temperature at payload[14]; older 0x60/0x64 replies use payload[11].
+    static func applyMeter2(_ p: [UInt8], to t: inout ScooterTelemetry, tempOffset: Int = 11, tempScale: Double = 0.1) {
+        t.rawMeter2 = p
         func u16(_ i: Int) -> Int? { p.count > i + 1 ? Int(p[i]) | Int(p[i + 1]) << 8 : nil }
         if let v = u16(2) { t.voltage = Double(v) * 0.01 }
         if let a = u16(4) { t.currentA = Double(a) * 0.01 }
-        if p.count > 11 { t.tempC = Double(p[11]) * 0.1 }
+        if p.count > tempOffset { t.tempC = Double(p[tempOffset]) * tempScale }
     }
 
     static func hex(_ bytes: [UInt8]) -> String { bytes.map { String(format: "%02X", $0) }.joined(separator: " ") }

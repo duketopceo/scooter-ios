@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		2E30813FDFFB1FA72EF42C86 /* ScooterBLE.swift in Sources */ = {isa = PBXBuildFile; fileRef = C34CD961207155670B4A1F74 /* ScooterBLE.swift */; };
 		2E679ADB4ADFE2916642D8EE /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A0A6C595359042AE742BD0F /* SettingsView.swift */; };
+		3974ED6F665E6CD41C66A912 /* BLEDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 328FBCAED415CD6BB4AA65C2 /* BLEDiagnostics.swift */; };
 		3C9C64E953C53D8E36F28411 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ACC6124BAFEDD7E74DFC0E4 /* RootView.swift */; };
 		4C04F61879F84C072257E5C6 /* Info.xtool.plist in Resources */ = {isa = PBXBuildFile; fileRef = 0CC45F1FE776EF34F841F7FC /* Info.xtool.plist */; };
 		55872DB4D22A40C1B742672A /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8705F63D278B2A035CEF795C /* Assets.xcassets */; };
@@ -44,6 +45,7 @@
 		0CC45F1FE776EF34F841F7FC /* Info.xtool.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.xtool.plist; sourceTree = "<group>"; };
 		1A0A6C595359042AE742BD0F /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		1AE5FFF95996A31E16D46338 /* TripModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TripModels.swift; sourceTree = "<group>"; };
+		328FBCAED415CD6BB4AA65C2 /* BLEDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEDiagnostics.swift; sourceTree = "<group>"; };
 		42FC1CFDC5030974A6173E4C /* DebugView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugView.swift; sourceTree = "<group>"; };
 		54DEC0AC58BC01AC91CECD5C /* ScooterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScooterApp.swift; sourceTree = "<group>"; };
 		5ABD3EDCF23089CB017121FC /* Voltix.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Voltix.swift; sourceTree = "<group>"; };
@@ -80,6 +82,7 @@
 			children = (
 				8705F63D278B2A035CEF795C /* Assets.xcassets */,
 				6B1D5BEA81FB20A9D8EF3327 /* AutoConnectCoordinator.swift */,
+				328FBCAED415CD6BB4AA65C2 /* BLEDiagnostics.swift */,
 				BE474CA2092930DC7DCE72FE /* ContentView.swift */,
 				AAADE9EF2F4E83466C161AD8 /* DashboardView.swift */,
 				42FC1CFDC5030974A6173E4C /* DebugView.swift */,
@@ -226,6 +229,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				630B4B638775B571522FC9FF /* AutoConnectCoordinator.swift in Sources */,
+				3974ED6F665E6CD41C66A912 /* BLEDiagnostics.swift in Sources */,
 				92CC2E9B88062F697872D3A2 /* ContentView.swift in Sources */,
 				A25F4B3A4FBEAA3C6B0D565B /* DashboardView.swift in Sources */,
 				DE7BD6511B5CDC381BC0A81A /* DebugView.swift in Sources */,
@@ -303,7 +307,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -421,7 +425,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
-				MARKETING_VERSION = 1.0.4;
+				MARKETING_VERSION = 1.0.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -9,8 +9,8 @@ on the phone, talking straight to the scooter.
 
 ## What it does
 
-- Scan for nearby BLE devices (FF60 filter by default), connect to the scooter
-- Live dashboard: speed (km/h or mph), battery %, fault code
+- Scan for nearby BLE devices (W3 names or advertised FF60 by default), connect to the scooter
+- Live dashboard: speed (km/h or mph), battery %, voltage, current, temperature, gear, speed limit
 - Save a favorite scooter and auto-reconnect when it is nearby
 - Record rides with a trip map (location permission asked when you start a ride)
 - Lock / unlock (with optional 4-digit code; experimental)
@@ -35,17 +35,16 @@ The Voltix APK does **not** ship a fixed Bluetooth name for the W3 Max. The
 controller usually advertises a generic name (often part of the MAC), not
 “HopCycle” or “Scooter”.
 
-**Use the app’s default scan filter: “Scooters only (FF60)”.** That matches
-devices advertising BLE service `0000FF60-…`, which is the Voltix protocol
-this app speaks—not a marketing name.
+**Use the app’s default scan filter: “Scooters only (FF60)”.** It now scans
+unfiltered and matches in software: names containing `W3MAX`, `VOLTIX`, or
+`13795`, plus devices advertising BLE service `0000FF60-…`. The live W3 Max
+did not appear when CoreBluetooth was given a hard FF60 service filter.
 
 Tips:
 
 - Power the scooter on and stand within ~2 m.
+- If the scooter is named something custom, use **All named devices**.
 - Pick the **strongest RSSI** (top of the list). If connect fails, try the next.
-- If FF60 mode finds nothing, toggle **All named devices** (noisier) or use
-  [nRF Connect](https://apps.apple.com/app/nrf-connect-for-mobile/id1051070407)
-  and look for service **0xFF60**.
 - Pair only inside this app—not in Settings → Bluetooth.
 
 On a Mac you can also run `python3 reference/voltix_client.py scan` (needs
@@ -64,11 +63,14 @@ The Voltix byte-level protocol was decompiled from the Android app
 
 ## Confidence
 
-- UUIDs, frame layout, CRC: **high** (read straight out of the decompiled app)
-- Telemetry decode (battery byte, speed bit-packing): **provisional** —
-  confirm against the scooter's own display before trusting the numbers
-- "Right scooter for Voltix protocol": **confirmed** for W3 Max with Voltix
-  stem QR / serial suffix `W3MAX`
+- UUIDs, frame layout, phone-to-scooter CRC: **high** (decompiled app, live TX)
+- Stationary telemetry: **verified live** on W3 Max — battery 100%, voltage
+  41.30/41.40 V, current 0.00 A, temperature 25/26 °C, speed limit 35 km/h
+  (22 mph), gear 0–3 from `0x20` payload[10] low two bits
+- Speed and current while moving: **not yet verified on a ride**
+- Firmware, serial, BMS info, trip, light state: **not available** — the
+  scooter acknowledges those read-only queries with empty payloads
+- Scooter-to-phone trailing check word: **unresolved**; not CRC-16/MODBUS
 
 ## What is deliberately refused
 
@@ -84,7 +86,7 @@ with XcodeGen (`brew install xcodegen`), and the generated
 
 - Bundle ID `com.duketopceo.scooter`, team `6BP7W45U55`, display name "Scooter".
 - Marketing version lives in `project.yml` (`MARKETING_VERSION`); CI overrides it from the `ios-vX.Y.Z` tag on upload.
-- Current cut: **1.0.4** — see `RELEASE_NOTES.md` for TestFlight “What to Test”.
+- Current cut: **1.0.5** — see `RELEASE_NOTES.md` for TestFlight “What to Test”.
 - Run on a physical iPhone. The iOS Simulator has no BLE.
 - TestFlight: `scripts/ci-testflight.sh` archives, exports, and uploads
   (needs `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_PATH`, `MARKETING_VERSION`, `BUILD_NUMBER`;

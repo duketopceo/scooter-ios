@@ -3,24 +3,29 @@ import Foundation
 
 enum AutoConnectCoordinator {
     static func configure(controller: ScooterController) {
+        let autoConnectAnyFF60 = ProcessInfo.processInfo.arguments.contains("-autoConnectFF60")
         controller.bluetoothBootstrap = { c in
             c.refreshSavedScooterFromStore()
-            guard c.autoConnectEnabled, let fav = c.savedFavorite else {
+            guard c.autoConnectEnabled else {
                 c.startScan()
                 return
             }
-            c.status = "Looking for \(fav.displayName)…"
-            if let peripheral = c.retrievePeripheral(id: fav.id) {
+            let name = c.savedFavorite?.displayName ?? "your scooter"
+            if let id = c.autoConnectID, let peripheral = c.retrievePeripheral(id: id) {
+                c.status = "Looking for \(name)…"
                 c.connect(peripheral)
                 return
             }
             c.startScan()
         }
 
-        controller.shouldAutoConnect = { id, _ in
+        controller.shouldAutoConnect = { id, _, name, advertisesVoltix in
+            if autoConnectAnyFF60, !controller.isConnected, !controller.isConnecting {
+                // Debug flag connects only to likely scooters, never arbitrary BLE devices.
+                return advertisesVoltix || ScooterIdentity.likelyW3Max(advertisedName: name)
+            }
             guard controller.autoConnectEnabled,
-                  let fav = controller.savedFavorite,
-                  id == fav.id,
+                  id == controller.autoConnectID,
                   !controller.isConnected else { return false }
             return true
         }

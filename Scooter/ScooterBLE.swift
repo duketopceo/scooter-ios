@@ -16,6 +16,15 @@ struct DiscoveredPeripheral: Identifiable {
 enum ScanFilter: String, CaseIterable {
     case voltixOnly = "Scooters only (FF60)"
     case allNamed = "All named devices"
+
+    /// Applied in software because a CoreBluetooth service filter hides the W3 Max,
+    /// which does not reliably include FF60 in its advertising packet.
+    func includes(name: String, advertisesVoltix: Bool) -> Bool {
+        switch self {
+        case .allNamed: return !name.isEmpty
+        case .voltixOnly: return advertisesVoltix || ScooterIdentity.likelyW3Max(advertisedName: name)
+        }
+    }
 }
 
 enum ScooterIdentity {
@@ -62,11 +71,15 @@ final class ScooterController: NSObject, ObservableObject {
     /// Called when Bluetooth powers on; default behavior is `startScan()` when nil.
     var bluetoothBootstrap: ((ScooterController) -> Void)?
     /// Return true to connect immediately when this peripheral appears while scanning.
-    var shouldAutoConnect: ((UUID, CBPeripheral) -> Bool)?
+    /// Arguments: identifier, peripheral, display name, advertises FF60.
+    var shouldAutoConnect: ((UUID, CBPeripheral, String, Bool) -> Bool)?
 
     private var rx: [UInt8] = []
+    private var discoverySeen: [UUID: Int] = [:]
     private var pollsWithoutReply = 0
     private var pollFrame: Data = Voltix.queryCarFrame(sub: nil)
+    private var lastMeterAt: Date?
+    private var lastHeartbeatAt: Date?
 
     private var central: CBCentralManager?
     private var connected: CBPeripheral?
@@ -126,6 +139,9 @@ final class ScooterController: NSObject, ObservableObject {
         return fav.id == id
     }
 
+    /// Saved scooter wins; otherwise reconnect to the last scooter that completed GATT setup.
+    var autoConnectID: UUID? { savedFavorite?.id ?? SavedScooterStore.shared.lastConnectedID }
+
     func retrievePeripheral(id: UUID) -> CBPeripheral? {
         central?.retrievePeripherals(withIdentifiers: [id]).first
     }
@@ -142,12 +158,15 @@ final class ScooterController: NSObject, ObservableObject {
             return
         }
         discovered.removeAll()
+        discoverySeen.removeAll()
         isScanning = true
+        BLEDiagnostics.log("SCAN start filter=\(scanFilter.rawValue) services=nil (software filter)")
         let mode = scanFilter == .voltixOnly ? "FF60 scooters" : "all named BLE"
         status = "Scanning for \(mode)…"
-        let services: [CBUUID]? = scanFilter == .voltixOnly ? [Voltix.service] : nil
+        // Scan unfiltered: the W3 Max does not reliably put FF60 in its advertising
+        // packet, so a CoreBluetooth service filter can hide it. Filter results below.
         central.scanForPeripherals(
-            withServices: services,
+            withServices: nil,
             options: [CBCentralManagerScanOptionAllowDuplicatesKey: true]
         )
     }
@@ -155,6 +174,7 @@ final class ScooterController: NSObject, ObservableObject {
     func stopScan() {
         central?.stopScan()
         isScanning = false
+        BLEDiagnostics.log("SCAN stop discovered=\(discovered.count)")
         if discovered.isEmpty, scanFilter == .voltixOnly, !isConnected {
             status = "No FF60 devices found. Power the scooter on, stand within ~2 m, then Rescan—or switch to All named devices."
         } else if !isConnected {
@@ -182,6 +202,7 @@ final class ScooterController: NSObject, ObservableObject {
         connectingPeripheral = peripheral
         bluetoothError = nil
         status = "Connecting to \(peripheral.name ?? "device")…"
+        BLEDiagnostics.log("CONNECT start id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") state=\(peripheral.state.rawValue)")
         central?.connect(peripheral, options: nil)
     }
 
@@ -259,6 +280,8 @@ final class ScooterController: NSObject, ObservableObject {
         telemetry = ScooterTelemetry()
         rx.removeAll()
         runner = nil
+        lastMeterAt = nil
+        lastHeartbeatAt = nil
     }
 
     private func cancelSetupTimer() {
@@ -309,6 +332,7 @@ final class ScooterController: NSObject, ObservableObject {
     }
 
     func addLog(_ dir: LogLine.Dir, _ text: String) {
+        BLEDiagnostics.log("LOG \(dir.rawValue) \(text)")
         log.append(LogLine(time: Date(), dir: dir, text: text))
         if log.count > 800 { log.removeFirst(log.count - 800) }
     }
@@ -437,10 +461,7 @@ final class ScooterController: NSObject, ObservableObject {
         let advertisesVoltix = Voltix.advertisesVoltix(in: advertisementData)
         let advName = peripheral.name
             ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String)
-
-        if scanFilter == .allNamed {
-            guard let advName, !advName.isEmpty else { return }
-        }
+        guard scanFilter.includes(name: advName ?? "", advertisesVoltix: advertisesVoltix) else { return }
 
         let displayName: String
         if let advName, !advName.isEmpty {
@@ -470,7 +491,19 @@ final class ScooterController: NSObject, ObservableObject {
             return a.rssi > b.rssi
         }
 
-        if shouldAutoConnect?(peripheral.identifier, peripheral) == true {
+        let seen = (discoverySeen[peripheral.identifier] ?? 0) + 1
+        discoverySeen[peripheral.identifier] = seen
+        if seen == 1 || seen % 10 == 0 {
+            let advServices = (advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []).map(\.uuidString).joined(separator: ",")
+            let overflow = (advertisementData[CBAdvertisementDataOverflowServiceUUIDsKey] as? [CBUUID] ?? []).map(\.uuidString).joined(separator: ",")
+            let mfg = (advertisementData[CBAdvertisementDataManufacturerDataKey] as? Data).map { Voltix.hex($0) } ?? "nil"
+            let localName = advertisementData[CBAdvertisementDataLocalNameKey] as? String ?? "nil"
+            let tx = advertisementData[CBAdvertisementDataTxPowerLevelKey].map { "\($0)" } ?? "nil"
+            let connectable = advertisementData[CBAdvertisementDataIsConnectable].map { "\($0)" } ?? "nil"
+            BLEDiagnostics.log("ADV #\(seen) id=\(peripheral.identifier.uuidString) name=\(displayName) localName=\(localName) rssi=\(rssi) voltix=\(advertisesVoltix) likelyW3=\(entry.likelyW3Max) connectable=\(connectable) tx=\(tx) services=[\(advServices)] overflow=[\(overflow)] mfg=\(mfg)")
+        }
+        if shouldAutoConnect?(peripheral.identifier, peripheral, displayName, advertisesVoltix) == true {
+            BLEDiagnostics.log("AUTOCONNECT id=\(peripheral.identifier.uuidString) name=\(displayName)")
             connect(peripheral)
         }
     }
@@ -479,14 +512,24 @@ final class ScooterController: NSObject, ObservableObject {
         peripheral.services?.first(where: { Voltix.isService($0.uuid) })
     }
 
+    private func cachedGATT(for peripheral: CBPeripheral) -> (notify: CBCharacteristic, write: CBCharacteristic)? {
+        guard let service = voltixService(on: peripheral),
+              let chars = service.characteristics,
+              let notify = chars.first(where: { Voltix.isNotify($0.uuid) }),
+              let write = chars.first(where: { Voltix.isWrite($0.uuid) }) else { return nil }
+        return (notify, write)
+    }
+
     private func tryFinishGATTSetup() {
-        guard notifyEnabled, writeCharacteristic != nil else { return }
+        guard notifyEnabled, let writeChar = writeCharacteristic else { return }
         cancelSetupTimer()
         bluetoothError = nil
         connectingPeripheral = nil
         isConnecting = false
         isConnected = true
         status = "Connected to scooter"
+        if let id = connectedID { SavedScooterStore.shared.lastConnectedID = id }
+        BLEDiagnostics.log("GATT ready write=\(writeChar.uuid.uuidString) notify=\(notifyCharacteristic?.uuid.uuidString ?? "nil")")
         if let c = writeCharacteristic {
             var props: [String] = []
             if c.properties.contains(.write) { props.append("write") }
@@ -496,15 +539,18 @@ final class ScooterController: NSObject, ObservableObject {
         }
         if let w = winnerFrame("poll") { pollFrame = w }
         send(Voltix.connectFrame(), note: "connect")
+        BLEDiagnostics.log("SETUP sequence pollFrame=\(Voltix.hex(pollFrame))")
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [weak self] in
             self?.send(Voltix.connectFrame(), note: "connect")
             self?.send(Voltix.heartbeatFrame(), note: "heartbeat")
+            self?.lastHeartbeatAt = Date()
             self?.queryAll()
         }
         startPolling()
     }
 
     private func failSetup(_ message: String, disconnect: Bool = true) {
+        BLEDiagnostics.log("FAIL \(message) disconnect=\(disconnect)")
         cancelSetupTimer()
         bluetoothError = message
         status = message
@@ -529,6 +575,7 @@ extension ScooterController: CBCentralManagerDelegate {
         case .poweredOn:
             bluetoothReady = true
             bluetoothError = nil
+            BLEDiagnostics.log("BT poweredOn wantsConnection=\(wantsConnection) connecting=\(isConnecting) connected=\(isConnected) favorite=\(savedFavorite?.id.uuidString ?? "nil") auto=\(autoConnectEnabled)")
             if wantsConnection {
                 if let pending = connectingPeripheral {
                     switch pending.state {
@@ -545,7 +592,11 @@ extension ScooterController: CBCentralManagerDelegate {
                 }
                 if let active = connected {
                     if active.state == .connected {
-                        if writeCharacteristic == nil, !isConnecting {
+                        if isConnecting, notifyEnabled, writeCharacteristic != nil {
+                            tryFinishGATTSetup()
+                        } else if let notify = notifyCharacteristic, writeCharacteristic != nil {
+                            active.setNotifyValue(true, for: notify)
+                        } else if writeCharacteristic == nil, !isConnecting {
                             attach(active, statusText: "Reconnected to scooter")
                         }
                     } else if active.state != .connecting {
@@ -587,7 +638,7 @@ extension ScooterController: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager, willRestoreState dict: [String: Any]) {
         guard let restored = dict[CBCentralManagerRestoredStatePeripheralsKey] as? [CBPeripheral],
               !restored.isEmpty else { return }
-        let savedID = savedFavorite?.id ?? connectedID
+        let savedID = savedFavorite?.id ?? connectedID ?? SavedScooterStore.shared.lastConnectedID
         let peripheral = restored.first(where: { $0.identifier == savedID }) ?? restored[0]
         peripheral.delegate = self
         wantsConnection = true
@@ -595,7 +646,31 @@ extension ScooterController: CBCentralManagerDelegate {
         if peripheral.state == .connected {
             cancelReconnect()
             reconnectAttempt = 0
-            attach(peripheral, statusText: "Reconnected to scooter")
+            // CoreBluetooth usually restores the cached FF60 service and characteristics.
+            // Reuse them; calling discoverServices(nil) here stalled before any delegate callback.
+            if let gatt = cachedGATT(for: peripheral) {
+                connected = peripheral
+                connectingPeripheral = nil
+                writeCharacteristic = gatt.write
+                notifyCharacteristic = gatt.notify
+                notifyEnabled = gatt.notify.isNotifying
+                isConnected = false
+                isConnecting = true
+                status = "Reconnected to scooter"
+                beginSetupTimeout(for: peripheral)
+                BLEDiagnostics.log("RESTORE cached GATT notify=\(gatt.notify.isNotifying) write=\(gatt.write.uuid.uuidString)")
+            } else if let service = voltixService(on: peripheral) {
+                connected = peripheral
+                connectingPeripheral = nil
+                isConnected = false
+                isConnecting = true
+                status = "Reconnected to scooter"
+                beginSetupTimeout(for: peripheral)
+                BLEDiagnostics.log("RESTORE cached service; discovering characteristics")
+                peripheral.discoverCharacteristics([Voltix.notifyChar, Voltix.writeChar], for: service)
+            } else {
+                attach(peripheral, statusText: "Reconnected to scooter")
+            }
         } else {
             connectingPeripheral = peripheral
             isConnecting = true
@@ -608,6 +683,7 @@ extension ScooterController: CBCentralManagerDelegate {
     }
 
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
+        BLEDiagnostics.log("CONNECT didConnect id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") wants=\(wantsConnection)")
         guard wantsConnection, let pending = connectingPeripheral, pending === peripheral else {
             central.cancelPeripheralConnection(peripheral)
             return
@@ -618,6 +694,7 @@ extension ScooterController: CBCentralManagerDelegate {
     }
 
     private func attach(_ peripheral: CBPeripheral, statusText: String) {
+        BLEDiagnostics.log("ATTACH id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") status=\(statusText)")
         connected = peripheral
         connectingPeripheral = nil
         connectedID = peripheral.identifier
@@ -627,12 +704,13 @@ extension ScooterController: CBCentralManagerDelegate {
         isConnecting = true
         status = statusText
         beginSetupTimeout(for: peripheral)
-        peripheral.discoverServices(nil)
+        peripheral.discoverServices([Voltix.service])
     }
 
     func centralManager(_ central: CBCentralManager,
                         didFailToConnect peripheral: CBPeripheral,
                         error: Error?) {
+        BLEDiagnostics.log("CONNECT fail id=\(peripheral.identifier.uuidString) error=\(error?.localizedDescription ?? "nil")")
         guard peripheral === connectingPeripheral, wantsConnection else { return }
         cancelSetupTimer()
         resetSessionState()
@@ -642,6 +720,7 @@ extension ScooterController: CBCentralManagerDelegate {
     func centralManager(_ central: CBCentralManager,
                         didDisconnectPeripheral peripheral: CBPeripheral,
                         error: Error?) {
+        BLEDiagnostics.log("DISCONNECT id=\(peripheral.identifier.uuidString) error=\(error?.localizedDescription ?? "nil")")
         guard peripheral === connected || peripheral === connectingPeripheral else { return }
         cancelSetupTimer()
         pollTimer?.invalidate()
@@ -662,6 +741,7 @@ extension ScooterController: CBPeripheralDelegate {
             failSetup("Service discovery failed: \(error.localizedDescription)")
             return
         }
+        BLEDiagnostics.log("SERVICES error=\(error?.localizedDescription ?? "nil") uuids=[\((peripheral.services ?? []).map(\.uuid.uuidString).joined(separator: ","))]")
         guard let services = peripheral.services, !services.isEmpty else {
             failSetup("No GATT services on this device—not a Voltix scooter.")
             return
@@ -689,6 +769,7 @@ extension ScooterController: CBPeripheralDelegate {
             return
         }
 
+        BLEDiagnostics.log("CHARS " + characteristics.map { "\($0.uuid.uuidString)[props=\($0.properties.rawValue),notify=\($0.isNotifying),value=\($0.value.map { Voltix.hex($0) } ?? "nil")]" }.joined(separator: " | "))
         for c in characteristics {
             if Voltix.isNotify(c.uuid) {
                 notifyCharacteristic = c
@@ -723,6 +804,7 @@ extension ScooterController: CBPeripheralDelegate {
         }
         guard Voltix.isNotify(characteristic.uuid) else { return }
         notifyEnabled = characteristic.isNotifying
+        BLEDiagnostics.log("NOTIFY state isNotifying=\(characteristic.isNotifying) error=\(error?.localizedDescription ?? "nil")")
         if notifyEnabled {
             tryFinishGATTSetup()
         } else {
@@ -738,7 +820,11 @@ extension ScooterController: CBPeripheralDelegate {
     func peripheral(_ peripheral: CBPeripheral,
                     didUpdateValueFor characteristic: CBCharacteristic,
                     error: Error?) {
-        guard peripheral === connected, error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else { return }
+        guard peripheral === connected, error == nil, Voltix.isNotify(characteristic.uuid), let data = characteristic.value else {
+            if let error { BLEDiagnostics.log("RX error=\(error.localizedDescription)") }
+            return
+        }
+        BLEDiagnostics.log("RX raw len=\(data.count) \(Voltix.hex(data))")
         rx += [UInt8](data)
         let frames = Voltix.extractFrames(&rx)
         if frames.isEmpty { addLog(.rx, "\(Voltix.hex(data))  (partial)") }
@@ -748,28 +834,49 @@ extension ScooterController: CBPeripheralDelegate {
     private func handle(_ f: [UInt8]) {
         let p = Voltix.payload(f)
         let cmd = f[2]
+        BLEDiagnostics.log("FRAME len=\(f.count) cmd=0x\(String(format: "%02X", cmd)) param=\(f.count > 3 ? f[3] : 0) payload=[\(Voltix.hex(p))] crcOK=\(Voltix.crcOK(f))")
         let name = Voltix.Cmd(rawValue: cmd).map { "\($0)" } ?? String(format: "0x%02X", cmd)
-        let crc = Voltix.crcOK(f) ? "" : "  CRC?"
-        if cmd != Voltix.Cmd.queryCar.rawValue || p != telemetry.rawQueryCar {
+        let isMeter1 = cmd == Voltix.Cmd.meter1.rawValue
+        let isMeter2 = cmd == Voltix.Cmd.meter2.rawValue
+        let crc = (Voltix.crcOK(f) || isMeter1 || isMeter2) ? "" : "  CRC?"
+        let changed = isMeter1 ? p != telemetry.rawQueryCar : (isMeter2 ? p != telemetry.rawMeter2 : true)
+        if !isMeter1 && !isMeter2 || changed {
             addLog(.rx, "\(Voltix.hex(f))  \(name)\(crc)")
         }
+        // W3 Max param 0x05 replies are acknowledgements. Their payload is empty or a
+        // status byte; never let one overwrite fields decoded from telemetry pushes.
+        if f.count > 3, f[3] == 5 { return }
         switch cmd {
+        case Voltix.Cmd.meter1.rawValue:
+            pollsWithoutReply = 0
+            lastMeterAt = Date()
+            if p.count >= 5 { var t = telemetry; Voltix.applyQueryCar(p, to: &t); telemetry = t }
+        case Voltix.Cmd.meter2.rawValue:
+            lastMeterAt = Date()
+            var t = telemetry
+            Voltix.applyMeter2(p, to: &t, tempOffset: 14, tempScale: 1.0)
+            t.lastUpdate = Date()
+            telemetry = t
         case Voltix.Cmd.queryCar.rawValue:
             pollsWithoutReply = 0
+            lastMeterAt = Date()
             if f[3] == 2 || p.count >= 14 { var t = telemetry; Voltix.applyMeter2(p, to: &t); telemetry = t }
             if p.count >= 5 { var t = telemetry; Voltix.applyQueryCar(p, to: &t); telemetry = t }
         case Voltix.Cmd.querySpeedLimit.rawValue:
-            if let v = p.first, v > 0, v < 80 { telemetry.speedLimitKmh = Int(v) }
+            // The W3 Max answers 0x62 with two bytes (0A 1E), not the one-byte limit
+            // used by the generic parser. Only accept an unambiguous single byte.
+            if p.count == 1, let v = p.first, v > 0, v < 80 { telemetry.speedLimitKmh = Int(v) }
         case Voltix.Cmd.queryLight.rawValue, Voltix.Cmd.light.rawValue:
             if let v = p.first { telemetry.lightFlags = v }
         case Voltix.Cmd.querySN.rawValue:
-            telemetry.serial = String(bytes: p.filter { $0 >= 0x20 && $0 < 0x7F }, encoding: .ascii)
+            let serial = String(bytes: p.filter { $0 >= 0x20 && $0 < 0x7F }, encoding: .ascii) ?? ""
+            if !serial.isEmpty { telemetry.serial = serial }
         case Voltix.Cmd.queryFirmware.rawValue:
-            telemetry.firmware = Voltix.hex(p)
+            if !p.isEmpty { telemetry.firmware = Voltix.hex(p) }
         case Voltix.Cmd.queryBMSVoltage.rawValue, Voltix.Cmd.queryBMSInfo.rawValue:
-            var t = telemetry; Voltix.applyMeter2(p, to: &t); telemetry = t
+            if p.count >= 6 { var t = telemetry; Voltix.applyMeter2(p, to: &t); telemetry = t }
         case Voltix.Cmd.singleMile.rawValue:
-            telemetry.tripRaw = p
+            if !p.isEmpty { telemetry.tripRaw = p }
         default:
             break
         }
@@ -779,6 +886,15 @@ extension ScooterController: CBPeripheralDelegate {
         pollTimer?.invalidate()
         pollTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             guard let self else { return }
+            // The W3 Max pushes 0x20/0x21 about three times a second. Do not poll on top of it.
+            if let last = self.lastMeterAt, Date().timeIntervalSince(last) < 2.5 {
+                if Date().timeIntervalSince(self.lastHeartbeatAt ?? .distantPast) >= 10 {
+                    self.send(Voltix.heartbeatFrame(), note: "heartbeat")
+                    self.lastHeartbeatAt = Date()
+                }
+                return
+            }
+            BLEDiagnostics.log("POLL send frame=\(Voltix.hex(self.pollFrame)) unansweredBefore=\(self.pollsWithoutReply)")
             self.send(self.pollFrame, note: "")
             self.pollsWithoutReply += 1
             if self.pollsWithoutReply == 4, self.winners["poll"] == nil, self.runner?.kind != .poll {
