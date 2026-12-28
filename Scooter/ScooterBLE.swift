@@ -49,6 +49,10 @@ enum ScooterReconnectPolicy {
         let safeAttempt = max(1, attempt)
         return min(pow(2.0, Double(safeAttempt - 1)), 30.0)
     }
+
+    /// A pending CoreBluetooth connect can survive process relaunch indefinitely.
+    /// Stop waiting after this long so the app returns to a fresh scan.
+    static let connectTimeout: TimeInterval = 15
 }
 
 final class ScooterController: NSObject, ObservableObject {
@@ -92,6 +96,7 @@ final class ScooterController: NSObject, ObservableObject {
     private var notifyEnabled = false
     private var pollTimer: Timer?
     private var setupTimer: Timer?
+    private var connectTimer: Timer?
 
     /// True from an explicit connect until an explicit disconnect or a wrong-device failure.
     /// CoreBluetooth keeps a pending connect alive in the background and restores it on relaunch,
@@ -188,6 +193,7 @@ final class ScooterController: NSObject, ObservableObject {
     func connect(_ peripheral: CBPeripheral) {
         stopScan()
         cancelSetupTimer()
+        cancelConnectTimeout()
         cancelReconnect()
         reconnectAttempt = 0
         wantsConnection = true
@@ -212,6 +218,7 @@ final class ScooterController: NSObject, ObservableObject {
             attach(peripheral, statusText: "Connected. Discovering services…")
         } else {
             central?.connect(peripheral, options: nil)
+            beginConnectTimeout(for: peripheral)
         }
     }
 
@@ -219,6 +226,7 @@ final class ScooterController: NSObject, ObservableObject {
         wantsConnection = false
         cancelReconnect()
         cancelSetupTimer()
+        cancelConnectTimeout()
         pollTimer?.invalidate()
         pollTimer = nil
         cancelTrackedConnections(except: nil)
@@ -254,6 +262,7 @@ final class ScooterController: NSObject, ObservableObject {
         bluetoothError = nil
         status = "Connection lost. Reconnecting…"
         central?.connect(peripheral, options: nil)
+        beginConnectTimeout(for: peripheral)
     }
 
     /// Pending connects normally complete on their own. Retry after a failed attempt with backoff.
@@ -272,6 +281,7 @@ final class ScooterController: NSObject, ObservableObject {
             self.isConnecting = true
             peripheral.delegate = self
             self.central?.connect(peripheral, options: nil)
+            self.beginConnectTimeout(for: peripheral)
         }
         reconnectWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
@@ -296,6 +306,27 @@ final class ScooterController: NSObject, ObservableObject {
     private func cancelSetupTimer() {
         setupTimer?.invalidate()
         setupTimer = nil
+    }
+
+    private func cancelConnectTimeout() {
+        connectTimer?.invalidate()
+        connectTimer = nil
+    }
+
+    private func beginConnectTimeout(for peripheral: CBPeripheral) {
+        cancelConnectTimeout()
+        connectTimer = Timer.scheduledTimer(withTimeInterval: ScooterReconnectPolicy.connectTimeout, repeats: false) { [weak self, weak peripheral] _ in
+            guard let self, let peripheral, peripheral === self.connectingPeripheral,
+                  self.wantsConnection, !self.isConnected else { return }
+            BLEDiagnostics.log("CONNECT timeout id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") state=\(peripheral.state.rawValue)")
+            self.wantsConnection = false
+            self.cancelReconnect()
+            self.cancelSetupTimer()
+            self.central?.cancelPeripheralConnection(peripheral)
+            self.resetSessionState()
+            self.status = "Scooter did not respond. Scanning again…"
+            self.startScan()
+        }
     }
 
     private func beginSetupTimeout(for peripheral: CBPeripheral) {
@@ -630,7 +661,7 @@ extension ScooterController: CBCentralManagerDelegate {
                         reconnectAttempt = 0
                         attach(pending, statusText: "Reconnected to scooter")
                     case .connecting:
-                        break
+                        beginConnectTimeout(for: pending)
                     default:
                         central.connect(pending, options: nil)
                     }
@@ -725,6 +756,7 @@ extension ScooterController: CBCentralManagerDelegate {
             if peripheral.state != .connecting {
                 central.connect(peripheral, options: nil)
             }
+            beginConnectTimeout(for: peripheral)
         }
     }
 
@@ -740,6 +772,7 @@ extension ScooterController: CBCentralManagerDelegate {
     }
 
     private func attach(_ peripheral: CBPeripheral, statusText: String) {
+        cancelConnectTimeout()
         BLEDiagnostics.log("ATTACH id=\(peripheral.identifier.uuidString) name=\(peripheral.name ?? "nil") status=\(statusText)")
         connected = peripheral
         connectingPeripheral = nil
@@ -759,6 +792,7 @@ extension ScooterController: CBCentralManagerDelegate {
         BLEDiagnostics.log("CONNECT fail id=\(peripheral.identifier.uuidString) error=\(error?.localizedDescription ?? "nil")")
         guard peripheral === connectingPeripheral, wantsConnection else { return }
         cancelSetupTimer()
+        cancelConnectTimeout()
         resetSessionState()
         scheduleReconnect(to: peripheral)
     }
@@ -769,6 +803,7 @@ extension ScooterController: CBCentralManagerDelegate {
         BLEDiagnostics.log("DISCONNECT id=\(peripheral.identifier.uuidString) error=\(error?.localizedDescription ?? "nil")")
         guard peripheral === connected || peripheral === connectingPeripheral else { return }
         cancelSetupTimer()
+        cancelConnectTimeout()
         pollTimer?.invalidate()
         pollTimer = nil
         resetSessionState()
