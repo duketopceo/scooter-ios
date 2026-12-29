@@ -7,7 +7,7 @@ Living board for **Scooter Remote** (iPhone/iPad). Protocol and hardware truth: 
 | Surface | Status | Truth |
 |---|---|---|
 | Live behavior | Partial | Stationary telemetry and light verified; moving speed/current and full charge inference still need hardware proof |
-| TestFlight | Active | **1.0.5**; CI builds PRs and uploads on tags/main |
+| TestFlight | Active | **1.0.5**; CI builds PRs and uploads on `ios-v*` tags or manual dispatch |
 | App Store | Open | Not submitted |
 | Revenue-ready | Open | No paid app, unlock, or purchase path; see gate below |
 
@@ -37,8 +37,8 @@ Status: **Open**. No revenue model or purchase path exists. 100% means every exi
 |---|---|---|---|
 | R1 Offer and entitlement | Revenue model chosen: paid download, one-time unlock, or subscription. Free limits and StoreKit entitlement checks are defined; no account required unless explicitly justified. | Open | None |
 | R2 Purchase operations | Product approved; purchase, restore, renewal/cancel where applicable, refund, and offline entitlement behavior pass StoreKit sandbox and production smoke. | Open | None |
-| R3 Conversion optimization | Store page → install → permission explainer → first connection → first ride → unlock/paywall path is defined; pricing, offer, review prompt, variants, baseline, and experiment log exist. | Open | None |
-| R4 Ad-ready acquisition funnel | Campaign links and App Store attribution connect click → install → connect → first ride → paywall → paid → retained. Store screenshots, preview video, ASO, and creative are final. | Open | None |
+| R3 Conversion optimization | Selected model's funnel is defined: paid download uses store page → purchase → install → permission → connect → first ride; unlock/subscription uses store page → install → permission → connect → first ride → paywall. Pricing, offer, review prompt, variants, baseline, and experiment log exist. | Open | None |
+| R4 Ad-ready acquisition funnel | Campaign links and App Store attribution connect click → install → selected-model payment step → first connect/ride → paid → retained. Store screenshots, preview video, ASO, and creative are final. | Open | None |
 | R5 Telemetry infrastructure | Privacy-safe install, onboarding, connection, ride, purchase, crash, and retention events have a versioned schema, dashboards, alerts, consent, retention, and privacy-manifest tests. Serial, BLE frames, GPS, and battery history stay out. | Open | No funnel telemetry |
 | R6 Operating readiness | Payouts/tax, pricing disclosures, support/refund path, App Store BLE review notes, safety disclaimer, and rollback plan are documented. | Open | None |
 | R7 Store release | App Store approval, live paid product, purchase → entitlement → restore smoke, and first-ride hardware evidence are linked. | Open | Not submitted |

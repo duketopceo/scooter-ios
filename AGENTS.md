@@ -2,7 +2,7 @@
 
 Native SwiftUI and CoreBluetooth client for the HopCycle W3 Max. Inherits from `duketopceo/luke-agents`; this file specializes.
 
-[ROADMAP.md](ROADMAP.md) defines 100% completion and the `Revenue-ready gate`. No roadmap item is complete while a gate row is Open.
+[ROADMAP.md](ROADMAP.md) defines 100% completion and the `Revenue-ready gate`. Overall completion requires every product item and gate row to be Done; individual rows can close independently as evidence lands.
 
 ## Guardrails
 
