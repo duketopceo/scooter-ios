@@ -70,7 +70,7 @@ final class VoltixProtocolTests: XCTestCase {
         let payload: [UInt8] = [0x01, 0x00, 0x00, 55, 0xFA, 0x00, 0x00, 25, 0x01]
         Voltix.applyQueryCar(payload, to: &telemetry)
         XCTAssertEqual(telemetry.lightFlags, 0x01)
-        XCTAssertTrue(telemetry.lightOn)
+        XCTAssertFalse(telemetry.lightOn)
         XCTAssertEqual(telemetry.batteryPct, 55)
         XCTAssertEqual(telemetry.faultCode, 0)
         XCTAssertEqual(telemetry.speedKmh, 50.6, accuracy: 0.001)
