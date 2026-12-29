@@ -7,12 +7,32 @@ struct TripSample: Codable, Equatable {
     let longitude: Double?
     let speedKmh: Double
     let batteryPct: Int
+    /// Electrical fields added in 1.0.5. Optional so older trips.json decodes.
+    let voltageV: Double?
+    let currentA: Double?
+    let tempC: Double?
+    let gear: Int?
+
+    init(timestamp: Date, latitude: Double?, longitude: Double?, speedKmh: Double, batteryPct: Int,
+         voltageV: Double? = nil, currentA: Double? = nil, tempC: Double? = nil, gear: Int? = nil) {
+        self.timestamp = timestamp
+        self.latitude = latitude
+        self.longitude = longitude
+        self.speedKmh = speedKmh
+        self.batteryPct = batteryPct
+        self.voltageV = voltageV
+        self.currentA = currentA
+        self.tempC = tempC
+        self.gear = gear
+    }
 
     var coordinate: CLLocationCoordinate2D? {
         guard let latitude, let longitude else { return nil }
         return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
     }
 }
+
+extension TripSample: PackSample {}
 
 struct TripRecord: Codable, Identifiable, Equatable {
     let id: UUID
@@ -47,6 +67,25 @@ struct TripRecord: Codable, Identifiable, Equatable {
 
     var routeCoordinates: [CLLocationCoordinate2D] {
         samples.compactMap(\.coordinate)
+    }
+
+    var packSummary: PackSummary { PackAnalytics.summary(samples) }
+
+    /// Positive percentage points lost during the ride.
+    var batteryDropPct: Int? {
+        guard let start = packSummary.startPct, let end = packSummary.endPct else { return nil }
+        return start - end
+    }
+
+    var percentDropPerKm: Double? {
+        guard distanceMeters > 0, let drop = batteryDropPct, drop > 0 else { return nil }
+        return Double(drop) / (distanceMeters / 1000.0)
+    }
+
+    /// Absolute energy per km. Sign of current is not yet verified while moving.
+    var energyWhPerKm: Double? {
+        guard distanceMeters > 0, let energy = packSummary.signedEnergyWh, abs(energy) > 0.001 else { return nil }
+        return abs(energy) / (distanceMeters / 1000.0)
     }
 
     func appleMapsURL() -> URL? {

@@ -270,7 +270,7 @@ struct DashboardView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            Text("Provisional readings")
+            Text("Live W3 Max telemetry")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

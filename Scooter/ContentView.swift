@@ -315,10 +315,15 @@ struct ContentView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .lineLimit(1)
                             HStack(spacing: ScooterSpacing.xs) {
-                                Image(systemName: "antenna.radiowaves.left.and.right")
-                                    .font(.caption2)
-                                Text("\(item.rssi) dBm")
-                                    .font(.caption.monospacedDigit())
+                                if item.isSystemConnected {
+                                    Text("Connected to this iPad")
+                                        .font(.caption)
+                                } else {
+                                    Image(systemName: "antenna.radiowaves.left.and.right")
+                                        .font(.caption2)
+                                    Text("\(item.rssi) dBm")
+                                        .font(.caption.monospacedDigit())
+                                }
                                 if item.likelyW3Max {
                                     badge("W3?", tint: ScooterPalette.good, accessibilityLabel: "Likely W3 Max")
                                 }
@@ -458,15 +463,8 @@ struct ContentView: View {
                     controller.setLight(newValue)
                 }
             )) {
-                VStack(alignment: .leading, spacing: ScooterSpacing.xxs) {
-                    Label("Light", systemImage: "lightbulb.fill")
-                        .font(.subheadline.weight(.semibold))
-                    if controller.winners["light"] == nil {
-                        Text("Experimental")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Label("Light", systemImage: "lightbulb.fill")
+                    .font(.subheadline.weight(.semibold))
             }
             .tint(ScooterPalette.accent)
 
@@ -587,10 +585,10 @@ struct ContentView: View {
         DisclosureGroup(isExpanded: $showDetails) {
             VStack(alignment: .leading, spacing: ScooterSpacing.sm) {
                 if controller.isConnected {
-                    Text("Battery and speed readings are provisional. Check the scooter display before trusting them.")
+                    Text("Battery, voltage, current, temperature, and speed limit come from live scooter frames. Speed while moving is not yet verified; check the scooter display before trusting it.")
                     Text("Horn is not supported. Tap W3 Max five times to open Debug.")
                 } else {
-                    Text("Power the scooter on and keep its display awake. Stay within 2 m and choose FF60 only.")
+                    Text("Power the scooter on and keep its display awake. Stay within 2 m. FF60 only matches W3 names and devices advertising FF60.")
                     Text("The Bluetooth name may include W3MAX or part of serial \(ScooterIdentity.exampleSerial). It will not say HopCycle.")
                     Text("Pick the strongest W3? row. If it is the wrong device, disconnect and try the next. The Voltix app and bind QR are not required.")
                 }

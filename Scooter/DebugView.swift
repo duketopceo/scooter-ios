@@ -12,7 +12,7 @@ struct DebugView: View {
     @State private var speedValue = 20
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 Section("Find the working frame") {
                     if let r = controller.runner, let c = r.current {

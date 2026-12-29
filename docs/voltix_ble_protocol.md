@@ -188,3 +188,116 @@ the app's unbind flow does.
 - The precise field layout of the query-car packet may differ by controller firmware
   (the app handles several brands: Dremax, Roma, Nomad, S1, XC devices). The field
   offsets shown are the generic path.
+---
+
+## 7. Live W3 Max captures (2026-12-28, firmware not exposed)
+
+Device: Bluetooth name `W3MAX-US`, peripheral UUID
+`1F38EF20-0A0C-12E1-AE7F-853A43DDBD99`, iOS 27.3 on iPad, Scooter app Debug.
+All values below came from FF61 notifications while the scooter was stationary.
+
+### 7.1 Message type in the PARAM byte
+
+The W3 Max uses byte 3 as a message type:
+
+| PARAM | Direction | Meaning observed live |
+|---|---|---|
+| `0x01` | phone → scooter | query request |
+| `0x02` | phone → scooter | write / command request |
+| `0x03` | scooter → phone | periodic telemetry push (0x20, 0x21) |
+| `0x04` | scooter → phone | data reply (0x61, 0x62) |
+| `0x05` | scooter → phone | acknowledgement; payload empty or `[01]` |
+
+Acknowledgements observed: `0x30` with `[01]`, and empty `0x10`, `0x35`,
+`0x3E`, `0x60`, `0x63`, `0x64`, `0x65`, `0x66`. The app ignores `0x05`
+payloads for telemetry decoding so an empty acknowledgement cannot erase data.
+
+### 7.2 Periodic meter-1 push — cmd `0x20`, PARAM `0x03`, LEN 18
+
+Offsets are into the 18-byte payload (frame byte 5 = payload offset 0).
+
+| Offset | Observed | Decode | Confidence |
+|---|---|---|---|
+| 0 | `00` off, `18` on | light flags | bit 3 (`0x08`) = `largeLight`, verified with 0x33 light commands |
+| 1 | `00` | status flags | locked / cruise / charging bits remain unverified |
+| 2 | `00` | fault code | high (generic parser; always 0 live) |
+| 3 | `64` | battery % (`<=100`) | high |
+| 4 | `00` | speed low byte | high (stationary; speed while moving not yet tested) |
+| 5–6 | `00 00` | unknown | — |
+| 7 | `23` | speed limit 35 km/h; UI shows 22 mph | high |
+| 8 | `00` | low 2 bits = speed high bits (×0.1 km/h total) | high; upper 6 bits unresolved |
+| 9 | `00` | unknown | — |
+| 10 | `08`–`0B` | low 2 bits = gear 0–3 | verified by sending 0x35 gear 0,1,2,3 and restoring 3 |
+| 11 | `40` | constant while stationary | unknown; 0x0840–0x0B40 may be a 16-bit field, unconfirmed |
+| 12 | `22` | constant 34 | unknown; possibly temperature °C, unconfirmed |
+| 13–14 | `30 30` | ASCII "00" | unknown; constant at rest |
+| 15 | `01` | constant at rest | unknown |
+| 16–17 | `03 03` | constant at rest | unknown |
+
+### 7.3 Periodic meter-2 push — cmd `0x21`, PARAM `0x03`, LEN 18
+
+| Offset | Observed | Decode | Confidence |
+|---|---|---|---|
+| 0–1 | `00 00` | unknown | — |
+| 2–3 | `22 10`, once `2C 10` | voltage u16 little-endian ×0.01 V: 4130 → 41.30 V, 4140 → 41.40 V | high |
+| 4–5 | `00 00` | current u16 little-endian ×0.01 A: 0.00 A at rest | scale high; moving current not tested |
+| 6–7 | `00 00` | unknown | — |
+| 8–9 | `60 03` | little-endian 864, constant at rest | unknown; do not display |
+| 10–13 | `00 00 00 00` | unknown | — |
+| 14 | `19` / `1A` | temperature °C as an integer: 25 / 26 °C | high; alternates around room temperature |
+| 15 | `0F` | constant 15 | unknown; 15 Ah pack is a hypothesis, not confirmed |
+| 16–17 | `03 03` | constant at rest | unknown |
+
+The generic parser's temperature offset (payload[11] ×0.1) is wrong for this
+controller. Live 0x21 uses payload[14] ×1.0. The app passes
+`tempOffset: 14, tempScale: 1.0` for live pushes.
+
+### 7.3a Light command and acknowledgement
+
+Voltix 1.1.4 sends `0x33`, PARAM `0x02`, six payload bytes. Verified live on
+Luke's W3 Max on 2026-12-28:
+
+| Action | CMD..payload | Sent frame |
+|---|---|---|
+| Light ON | `33 02 06 00 FA 00 00 00 00` | `1A A1 33 02 06 00 FA 00 00 00 00 75 CC 1F F1` |
+| Light OFF | `33 02 06 00 00 00 00 00 00` | `1A A1 33 02 06 00 00 00 00 00 00 AD D8 1F F1` |
+
+The scooter acknowledges with `1A A1 33 05 00 FF 55 1F F1`. The next meter-1
+push changes payload byte 0 from `00` to `18` after ON, and back to `00` after
+OFF. Voltix's `ed.k` decoder maps payload byte 0 bits as mood, right, left,
+rear, `largeLight`; `largeLight` is bit 3 (`0x08`). Physical light operation and
+telemetry state were confirmed.
+
+### 7.4 Query replies
+
+| Cmd | Reply | Result |
+|---|---|---|
+| `0x61` query serial | PARAM `0x04`, LEN 7, payload 7 zero bytes | No serial returned; app does not overwrite |
+| `0x62` query speed limit | PARAM `0x04`, LEN 2, payload `0A 1E` for sub 0 and sub 1 | Format is not the generic single byte; app ignores it and keeps the 35 km/h from 0x20 |
+| `0x63` query lights | PARAM `0x05`, empty | acknowledgement only |
+| `0x64` BMS voltage | PARAM `0x05`, empty for sub 0, 1, 2, 3 | unsupported / no data |
+| `0x65` BMS info | PARAM `0x05`, empty for sub 0, 1, 2, 3 | unsupported / no data |
+| `0x66` firmware | PARAM `0x05`, empty for sub 0, 1, 2, 3 | firmware not exposed over this protocol |
+| `0x3E` single trip | PARAM `0x05`, empty | acknowledgement only |
+| `0x60` query car, sub 1/2 | PARAM `0x05`, empty | no reply data; rely on passive pushes |
+
+### 7.5 Checksum caveat
+
+The phone → scooter frames use CRC-16/MODBUS and `Voltix.crcOK` validates them.
+The scooter → phone frames do not match CRC-16/MODBUS, CCITT-FALSE, XMODEM,
+KERMIT, X25, ARC, USB, DNP, or common 16-bit polynomial/seed combinations
+tested over CMD..payload. The two bytes before `1F F1` are treated as an
+opaque trailing word on receive. The app accepts structurally valid frames
+that end in `1F F1`; meter pushes are accepted without a CRC match.
+
+### 7.6 Connection and restoration
+
+- Default scan must not pass FF60 to `scanForPeripherals`. The W3 Max was not
+  returned under a CoreBluetooth service filter. Scan unfiltered, then filter
+  in software by `W3MAX` / `VOLTIX` / `13795` name fragments or advertised FF60.
+- A restored CoreBluetooth connection (`willRestoreState`) can arrive with
+  cached FF60 service and FF61/FF62 characteristics. Use the cached GATT,
+  enable notifications if needed, and send connect/heartbeat/query setup.
+- Observed connect sequence: `0x30` twice, `0x10` heartbeat, then `0x61`,
+  `0x62`, `0x63`, `0x64`, `0x65`, `0x66`, `0x3E`. Telemetry begins
+  immediately and streams at about 3 frames/s without sending `0x60`.

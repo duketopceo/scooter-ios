@@ -3,8 +3,7 @@ import CoreBluetooth
 
 // Voltix FF60 protocol (docs/voltix_ble_protocol.md). Frame:
 // [1A A1] [CMD] [PARAM] [LEN] [PAYLOAD…] [CRC lo] [CRC hi] [1F F1], CRC-16/MODBUS over CMD..PAYLOAD.
-// Only connect, heartbeat, query-car and gear are confirmed on Luke's W3 Max (build 20261019171902).
-// Everything else is experimental until the Debug panel shows the scooter reacting.
+// Connect, heartbeat, query-car, gear, and light are confirmed on Luke's W3 Max.
 
 struct ScooterTelemetry {
     var batteryPct: Int = 0
@@ -13,17 +12,22 @@ struct ScooterTelemetry {
     var lightFlags: UInt8 = 0
     var statusFlags: UInt8 = 0
     var speedLimitKmh: Int?
+    /// Gear/mode reported in meter-1 payload[10] low two bits (0–3). Verified live against 0x35.
+    var gear: Int?
     var voltage: Double?
     var currentA: Double?
     var tempC: Double?
     var tripRaw: [UInt8]?
     var serial: String?
     var firmware: String?
-    /// Last raw 0x60 payload so unknown fields (odometer, trip) can be read off the Debug panel.
+    /// Last raw meter-1 payload so unknown fields (odometer, trip) can be read off the Debug panel.
     var rawQueryCar: [UInt8] = []
+    /// Last raw meter-2 payload.
+    var rawMeter2: [UInt8] = []
     var lastUpdate: Date?
 
-    var lightOn: Bool { lightFlags & 0x01 != 0 }
+    /// Meter-1 payload[0] bit 3 is `largeLight` in Voltix 1.1.4 (`ed.k`), not bit 0.
+    var lightOn: Bool { lightFlags & 0x08 != 0 }
     var locked: Bool { statusFlags & 0x02 != 0 }   // experimental bit
     var cruiseOn: Bool { statusFlags & 0x04 != 0 }  // experimental bit
     var charging: Bool { statusFlags & 0x08 != 0 }  // experimental bit
@@ -62,6 +66,7 @@ enum Voltix {
         case heartbeat = 0x10, connect = 0x30, powerOn = 0x31, lock = 0x32, light = 0x33
         case gaugeBrightness = 0x34, gear = 0x35, speedLimit = 0x36, eBrake = 0x37, cruise = 0x38
         case startMode = 0x39, driveMode = 0x3B, unit = 0x3C, singleMile = 0x3E, smartLock = 0x47
+        case meter1 = 0x20, meter2 = 0x21
         case queryCar = 0x60, querySN = 0x61, querySpeedLimit = 0x62, queryLight = 0x63
         case queryBMSVoltage = 0x64, queryBMSInfo = 0x65, queryFirmware = 0x66
     }
@@ -100,6 +105,11 @@ enum Voltix {
         return frame(cmd: .lock, param: 2, payload: payload)
     }
     static func gearFrame(_ g: Int) -> Data { frame(cmd: .gear, param: 2, payload: [UInt8(clamping: g)]) }
+    /// Voltix 1.1.4 (`n1.java`) sends 0x33/0x02 with six bytes.
+    /// ON is `00 FA 00 00 00 00`; OFF is six zero bytes. Verified live on W3 Max.
+    static func lightFrame(on: Bool) -> Data {
+        frame(cmd: .light, param: 2, payload: on ? [0x00, 0xFA, 0x00, 0x00, 0x00, 0x00] : [0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+    }
 
     // MARK: Parsing
 
@@ -144,7 +154,7 @@ enum Voltix {
         return (lo == UInt8(crc & 0xFF) && hi == UInt8(crc >> 8)) || (hi == UInt8(crc & 0xFF) && lo == UInt8(crc >> 8))
     }
 
-    /// Meter-1 telemetry (cmd 0x60). Offsets from the app's parser, relative to the payload.
+    /// Meter-1 telemetry (pushed as 0x20 by the W3 Max; also used for 0x60 replies). Offsets relative to the payload.
     static func applyQueryCar(_ p: [UInt8], to t: inout ScooterTelemetry) {
         t.rawQueryCar = p
         t.lastUpdate = Date()
@@ -156,14 +166,17 @@ enum Voltix {
         let high = p.count > 8 ? Int(p[8] & 0x03) : 0
         t.speedKmh = Double(Int(p[4]) | (high << 8)) * 0.1
         if p.count > 7, p[7] > 0, p[7] < 80 { t.speedLimitKmh = Int(p[7]) }
+        if p.count > 10 { t.gear = Int(p[10] & 0x03) }
     }
 
-    /// Meter-2 block (voltage, current, temperature). Experimental.
-    static func applyMeter2(_ p: [UInt8], to t: inout ScooterTelemetry) {
+    /// Meter-2 block (voltage, current, temperature).
+    /// Live 0x21 pushes put temperature at payload[14]; older 0x60/0x64 replies use payload[11].
+    static func applyMeter2(_ p: [UInt8], to t: inout ScooterTelemetry, tempOffset: Int = 11, tempScale: Double = 0.1) {
+        t.rawMeter2 = p
         func u16(_ i: Int) -> Int? { p.count > i + 1 ? Int(p[i]) | Int(p[i + 1]) << 8 : nil }
         if let v = u16(2) { t.voltage = Double(v) * 0.01 }
         if let a = u16(4) { t.currentA = Double(a) * 0.01 }
-        if p.count > 11 { t.tempC = Double(p[11]) * 0.1 }
+        if p.count > tempOffset { t.tempC = Double(p[tempOffset]) * tempScale }
     }
 
     static func hex(_ bytes: [UInt8]) -> String { bytes.map { String(format: "%02X", $0) }.joined(separator: " ") }
@@ -197,25 +210,9 @@ struct Candidate: Identifiable, Hashable {
         return Candidate(id: label + tag + Voltix.hex(f), label: label + tag, frame: f, withResponse: withResponse)
     }
 
-    /// Light ON variants. The old build sent 33 02 [01] and the light did not change.
+    /// Light ON from Voltix 1.1.4. "Next" sends the six-zero OFF frame as its undo.
     static func lightOn() -> [Candidate] {
-        var c: [Candidate] = [
-            make("33 p2 [01]", 0x33, param: 2, [0x01]),
-            make("33 p2 [01 01]", 0x33, param: 2, [0x01, 0x01]),
-            make("33 p2 [00 01]", 0x33, param: 2, [0x00, 0x01]),
-            make("33 p2 [01 00]", 0x33, param: 2, [0x01, 0x00]),
-            make("33 p2 [02] (bit 1)", 0x33, param: 2, [0x02]),
-            make("33 p2 [03] (head+tail)", 0x33, param: 2, [0x03]),
-            make("33 p2 [FF]", 0x33, param: 2, [0xFF]),
-            make("33 p2 [01 01 01]", 0x33, param: 2, [0x01, 0x01, 0x01]),
-            make("33 p1 [01]", 0x33, param: 1, [0x01]),
-            make("33 p0 [01]", 0x33, param: 0, [0x01]),
-            make("33 p2 [01] CRC hi-lo", 0x33, param: 2, [0x01], crcBE: true),
-            make("33 p2 [] (toggle?)", 0x33, param: 2, []),
-        ]
-        c.append(make("33 p2 [01]", 0x33, param: 2, [0x01], withResponse: true))
-        c.append(make("33 p2 [01]", 0x33, param: 2, [0x01], withResponse: false))
-        return c
+        [make("33 p2 [00 FA 00 00 00 00]", 0x33, param: 2, [0x00, 0xFA, 0x00, 0x00, 0x00, 0x00])]
     }
 
     /// Speed limit variants for `kmh` (the old build sent 36 02 [kmh]).

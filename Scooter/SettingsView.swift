@@ -4,7 +4,7 @@ struct SettingsView: View {
     @EnvironmentObject private var controller: ScooterController
 
     var body: some View {
-        NavigationView {
+        NavigationStack {
             Form {
                 Section("My scooter") {
                     if let fav = controller.savedFavorite {
