@@ -82,6 +82,7 @@ final class ScooterController: NSObject, ObservableObject {
 
     private var rx: [UInt8] = []
     private var discoverySeen: [UUID: Int] = [:]
+    private var rawDiscoverySeen: [UUID: Int] = [:]
     private var pollsWithoutReply = 0
     private var pollFrame: Data = Voltix.queryCarFrame(sub: nil)
     private var lastMeterAt: Date?
@@ -166,6 +167,7 @@ final class ScooterController: NSObject, ObservableObject {
         }
         discovered.removeAll()
         discoverySeen.removeAll()
+        rawDiscoverySeen.removeAll()
         isScanning = true
         BLEDiagnostics.log("SCAN start filter=\(scanFilter.rawValue) services=nil (software filter)")
         let mode = scanFilter == .voltixOnly ? "FF60 scooters" : "all named BLE"
@@ -379,20 +381,14 @@ final class ScooterController: NSObject, ObservableObject {
 
     var logText: String { log.map(\.line).joined(separator: "\n") }
 
-    // MARK: Commands (confirmed: gear. Everything else experimental until a winner is saved.)
+    // MARK: Commands
 
     func lock()                    { send(Voltix.lockFrame(), note: "lock") }
     func unlock(pwd: String?)      { send(Voltix.unlockFrame(password: pwd), note: "unlock") }
     func setGear(_ g: Int)         { send(Voltix.gearFrame(g), note: "gear \(g)") }
 
     func setLight(_ on: Bool) {
-        if let saved = winnerFrame("light") {
-            send(on ? saved : Self.zeroed(saved), note: "light \(on ? "on" : "off") (saved winner)")
-        } else {
-            send(Voltix.frame(0x33, param: 2, payload: [on ? 1 : 0]), note: "light \(on ? "on" : "off") [v1]")
-            send(Voltix.frame(0x33, param: 2, payload: [on ? 1 : 0, on ? 1 : 0]), note: "light \(on ? "on" : "off") [v2]")
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.send(Voltix.query(.queryLight), note: "query lights") }
+        send(Voltix.lightFrame(on: on), note: "light \(on ? "on" : "off")")
     }
 
     func setSpeedLimit(_ kmh: Int) {
@@ -501,6 +497,11 @@ final class ScooterController: NSObject, ObservableObject {
         let advertisesVoltix = Voltix.advertisesVoltix(in: advertisementData)
         let advName = peripheral.name
             ?? (advertisementData[CBAdvertisementDataLocalNameKey] as? String)
+        let rawSeen = (rawDiscoverySeen[peripheral.identifier] ?? 0) + 1
+        rawDiscoverySeen[peripheral.identifier] = rawSeen
+        if rawSeen == 1 || rawSeen % 20 == 0 {
+            BLEDiagnostics.log("RAW #\(rawSeen) name=\(advName ?? "nil") rssi=\(rssi) voltix=\(advertisesVoltix)")
+        }
         guard scanFilter.includes(name: advName ?? "", advertisesVoltix: advertisesVoltix) else { return }
 
         let displayName: String
@@ -947,8 +948,6 @@ extension ScooterController: CBPeripheralDelegate {
             // The W3 Max answers 0x62 with two bytes (0A 1E), not the one-byte limit
             // used by the generic parser. Only accept an unambiguous single byte.
             if p.count == 1, let v = p.first, v > 0, v < 80 { telemetry.speedLimitKmh = Int(v) }
-        case Voltix.Cmd.queryLight.rawValue, Voltix.Cmd.light.rawValue:
-            if let v = p.first { telemetry.lightFlags = v }
         case Voltix.Cmd.querySN.rawValue:
             let serial = String(bytes: p.filter { $0 >= 0x20 && $0 < 0x7F }, encoding: .ascii) ?? ""
             if !serial.isEmpty { telemetry.serial = serial }

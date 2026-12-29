@@ -19,6 +19,8 @@ Paste into App Store Connect → TestFlight → What to Test (or use as GitHub r
 - Connected and auto-reconnected from cached GATT.
 - Dashboard showed 100% battery, 41.30 V, 0.00 A, 25.0 °C, 0.0 mph / 0.0 km/h, Limit 22 mph.
 - Periodic 0x20/0x21 pushes parsed about 3×/s; gear 0–3 verified with 0x35 and restored to 3.
+- Light toggle verified ON and OFF with the exact Voltix 0x33 frame; meter-1 light state followed both changes.
+- Auto-connect adopted the first W3 Max without a saved scooter and recovered the cached GATT connection after relaunch.
 
 ## Battery logging limits
 
@@ -30,7 +32,7 @@ Paste into App Store Connect → TestFlight → What to Test (or use as GitHub r
 ## Not verified / known limits
 
 - Speed and current while moving still need a ride test.
-- Light toggle has not changed the scooter light; treat light, lock, cruise, speed limit, and other controls as experimental.
+- Lock, cruise, speed limit, start mode, display units, brightness, and electronic brake remain experimental until each is verified live.
 - Firmware, serial, BMS info, and trip queries return empty acknowledgements on this W3 Max.
 - Scooter reply trailing check word is not CRC-16/MODBUS.
 

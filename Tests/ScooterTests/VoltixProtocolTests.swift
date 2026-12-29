@@ -179,6 +179,29 @@ final class VoltixProtocolTests: XCTestCase {
         XCTAssertTrue(Voltix.crcOK(frame))
     }
 
+    func testLightFrameMatchesVoltix114Exactly() {
+        let on = [UInt8](Voltix.lightFrame(on: true))
+        XCTAssertEqual(Array(on[2..<11]), [0x33, 0x02, 0x06, 0x00, 0xFA, 0x00, 0x00, 0x00, 0x00])
+        XCTAssertEqual(Array(on[11..<15]), [0x75, 0xCC, 0x1F, 0xF1])
+        XCTAssertTrue(Voltix.crcOK(on))
+
+        let off = [UInt8](Voltix.lightFrame(on: false))
+        XCTAssertEqual(Array(off[2..<11]), [0x33, 0x02, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+        XCTAssertEqual(Array(off[11..<15]), [0xAD, 0xD8, 0x1F, 0xF1])
+        XCTAssertTrue(Voltix.crcOK(off))
+    }
+
+    func testLightTelemetryUsesLargeLightBit() {
+        var telemetry = ScooterTelemetry()
+        var payload = [UInt8](repeating: 0, count: 18)
+        payload[0] = 0x08
+        Voltix.applyQueryCar(payload, to: &telemetry)
+        XCTAssertTrue(telemetry.lightOn)
+        payload[0] = 0x00
+        Voltix.applyQueryCar(payload, to: &telemetry)
+        XCTAssertFalse(telemetry.lightOn)
+    }
+
     func testParseHex() {
         XCTAssertEqual(Voltix.parseHex("1A A1 33 02 01"), [0x1A, 0xA1, 0x33, 0x02, 0x01])
         XCTAssertEqual(Voltix.parseHex("1aa1330201"), [0x1A, 0xA1, 0x33, 0x02, 0x01])

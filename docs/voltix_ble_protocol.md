@@ -218,7 +218,7 @@ Offsets are into the 18-byte payload (frame byte 5 = payload offset 0).
 
 | Offset | Observed | Decode | Confidence |
 |---|---|---|---|
-| 0 | `00` | light flags | bit0 defined by generic parser; light command not confirmed |
+| 0 | `00` off, `18` on | light flags | bit 3 (`0x08`) = `largeLight`, verified with 0x33 light commands |
 | 1 | `00` | status flags | locked / cruise / charging bits remain unverified |
 | 2 | `00` | fault code | high (generic parser; always 0 live) |
 | 3 | `64` | battery % (`<=100`) | high |
@@ -251,6 +251,22 @@ Offsets are into the 18-byte payload (frame byte 5 = payload offset 0).
 The generic parser's temperature offset (payload[11] ×0.1) is wrong for this
 controller. Live 0x21 uses payload[14] ×1.0. The app passes
 `tempOffset: 14, tempScale: 1.0` for live pushes.
+
+### 7.3a Light command and acknowledgement
+
+Voltix 1.1.4 sends `0x33`, PARAM `0x02`, six payload bytes. Verified live on
+Luke's W3 Max on 2026-12-28:
+
+| Action | CMD..payload | Sent frame |
+|---|---|---|
+| Light ON | `33 02 06 00 FA 00 00 00 00` | `1A A1 33 02 06 00 FA 00 00 00 00 75 CC 1F F1` |
+| Light OFF | `33 02 06 00 00 00 00 00 00` | `1A A1 33 02 06 00 00 00 00 00 00 AD D8 1F F1` |
+
+The scooter acknowledges with `1A A1 33 05 00 FF 55 1F F1`. The next meter-1
+push changes payload byte 0 from `00` to `18` after ON, and back to `00` after
+OFF. Voltix's `ed.k` decoder maps payload byte 0 bits as mood, right, left,
+rear, `largeLight`; `largeLight` is bit 3 (`0x08`). Physical light operation and
+telemetry state were confirmed.
 
 ### 7.4 Query replies
 

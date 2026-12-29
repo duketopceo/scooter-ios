@@ -3,8 +3,7 @@ import CoreBluetooth
 
 // Voltix FF60 protocol (docs/voltix_ble_protocol.md). Frame:
 // [1A A1] [CMD] [PARAM] [LEN] [PAYLOAD…] [CRC lo] [CRC hi] [1F F1], CRC-16/MODBUS over CMD..PAYLOAD.
-// Only connect, heartbeat, query-car and gear are confirmed on Luke's W3 Max (build 20261019171902).
-// Everything else is experimental until the Debug panel shows the scooter reacting.
+// Connect, heartbeat, query-car, gear, and light are confirmed on Luke's W3 Max.
 
 struct ScooterTelemetry {
     var batteryPct: Int = 0
@@ -27,7 +26,8 @@ struct ScooterTelemetry {
     var rawMeter2: [UInt8] = []
     var lastUpdate: Date?
 
-    var lightOn: Bool { lightFlags & 0x01 != 0 }
+    /// Meter-1 payload[0] bit 3 is `largeLight` in Voltix 1.1.4 (`ed.k`), not bit 0.
+    var lightOn: Bool { lightFlags & 0x08 != 0 }
     var locked: Bool { statusFlags & 0x02 != 0 }   // experimental bit
     var cruiseOn: Bool { statusFlags & 0x04 != 0 }  // experimental bit
     var charging: Bool { statusFlags & 0x08 != 0 }  // experimental bit
@@ -105,6 +105,11 @@ enum Voltix {
         return frame(cmd: .lock, param: 2, payload: payload)
     }
     static func gearFrame(_ g: Int) -> Data { frame(cmd: .gear, param: 2, payload: [UInt8(clamping: g)]) }
+    /// Voltix 1.1.4 (`n1.java`) sends 0x33/0x02 with six bytes.
+    /// ON is `00 FA 00 00 00 00`; OFF is six zero bytes. Verified live on W3 Max.
+    static func lightFrame(on: Bool) -> Data {
+        frame(cmd: .light, param: 2, payload: on ? [0x00, 0xFA, 0x00, 0x00, 0x00, 0x00] : [0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+    }
 
     // MARK: Parsing
 
@@ -205,25 +210,9 @@ struct Candidate: Identifiable, Hashable {
         return Candidate(id: label + tag + Voltix.hex(f), label: label + tag, frame: f, withResponse: withResponse)
     }
 
-    /// Light ON variants. The old build sent 33 02 [01] and the light did not change.
+    /// Light ON from Voltix 1.1.4. "Next" sends the six-zero OFF frame as its undo.
     static func lightOn() -> [Candidate] {
-        var c: [Candidate] = [
-            make("33 p2 [01]", 0x33, param: 2, [0x01]),
-            make("33 p2 [01 01]", 0x33, param: 2, [0x01, 0x01]),
-            make("33 p2 [00 01]", 0x33, param: 2, [0x00, 0x01]),
-            make("33 p2 [01 00]", 0x33, param: 2, [0x01, 0x00]),
-            make("33 p2 [02] (bit 1)", 0x33, param: 2, [0x02]),
-            make("33 p2 [03] (head+tail)", 0x33, param: 2, [0x03]),
-            make("33 p2 [FF]", 0x33, param: 2, [0xFF]),
-            make("33 p2 [01 01 01]", 0x33, param: 2, [0x01, 0x01, 0x01]),
-            make("33 p1 [01]", 0x33, param: 1, [0x01]),
-            make("33 p0 [01]", 0x33, param: 0, [0x01]),
-            make("33 p2 [01] CRC hi-lo", 0x33, param: 2, [0x01], crcBE: true),
-            make("33 p2 [] (toggle?)", 0x33, param: 2, []),
-        ]
-        c.append(make("33 p2 [01]", 0x33, param: 2, [0x01], withResponse: true))
-        c.append(make("33 p2 [01]", 0x33, param: 2, [0x01], withResponse: false))
-        return c
+        [make("33 p2 [00 FA 00 00 00 00]", 0x33, param: 2, [0x00, 0xFA, 0x00, 0x00, 0x00, 0x00])]
     }
 
     /// Speed limit variants for `kmh` (the old build sent 36 02 [kmh]).

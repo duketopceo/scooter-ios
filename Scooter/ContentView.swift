@@ -463,15 +463,8 @@ struct ContentView: View {
                     controller.setLight(newValue)
                 }
             )) {
-                VStack(alignment: .leading, spacing: ScooterSpacing.xxs) {
-                    Label("Light", systemImage: "lightbulb.fill")
-                        .font(.subheadline.weight(.semibold))
-                    if controller.winners["light"] == nil {
-                        Text("Experimental")
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+                Label("Light", systemImage: "lightbulb.fill")
+                    .font(.subheadline.weight(.semibold))
             }
             .tint(ScooterPalette.accent)
 

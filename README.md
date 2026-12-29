@@ -70,7 +70,9 @@ The Voltix byte-level protocol was decompiled from the Android app
   (22 mph), gear 0–3 from `0x20` payload[10] low two bits
 - Speed and current while moving: **not yet verified on a ride**
 - Battery/charge logging: implemented; charging inference and current sign are unverified until a full charge is recorded. See `docs/battery-logging.md`.
-- Firmware, serial, BMS info, trip, light state: **not available** — the
+- Light: **verified live** — toggle sends the exact Voltix 0x33 frame and
+  reads state from meter-1 payload byte 0 bit 3.
+- Firmware, serial, BMS info, trip: **not available** — the
   scooter acknowledges those read-only queries with empty payloads
 - Scooter-to-phone trailing check word: **unresolved**; not CRC-16/MODBUS
 
